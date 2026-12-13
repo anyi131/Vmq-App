@@ -98,6 +98,8 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         
         // 自动适配屏幕
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        // Android 13+ 通知权限（前台服务依赖，拒绝了服务会被限制）
+        requestNotificationPermissionIfNeeded();
         // 统一界面样式（沉浸状态栏 + 隐藏标题栏）
         UiKit.applyImmersive(this);
         setContentView(R.layout.activity_main);
@@ -1755,28 +1757,48 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         return "";
     }
 
-    //判断读写权限
+    //判断读写权限（Android 10+ 分区存储下写相册无需全局存储权限）
     private boolean pdPermissions() {
-        boolean qx = false;
-        qx = ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
-        return qx;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return true;
+        }
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
 
-    //动态申请读写权限
+    //动态申请读写权限（按系统版本选择正确的权限，避免在新系统上申请已废弃权限被系统拒绝）
     private void requestMyPermissions() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            //没有授权，编写申请权限代码
-            ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 100);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+：读取相册用 READ_MEDIA_IMAGES
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_MEDIA_IMAGES}, 100);
+            } else {
+                Log.d(TAG, "requestMyPermissions: 有读取相册权限");
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // Android 10~12：分区存储，扫码选图无需额外权限
+            Log.d(TAG, "requestMyPermissions: 分区存储，无需申请存储权限");
         } else {
-            Log.d(TAG, "requestMyPermissions: 有写SD权限");
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 100);
+            } else {
+                Log.d(TAG, "requestMyPermissions: 有写SD权限");
+            }
         }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            //没有授权，编写申请权限代码
-            ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 100);
-        } else {
-            Log.d(TAG, "requestMyPermissions: 有写SD权限");
-        }
+    }
 
+    /**
+     * 请求通知权限（Android 13+ 必需，否则前台服务通知不显示、容易被系统回收）。
+     */
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                try {
+                    ActivityCompat.requestPermissions(this,
+                            new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
     }
 
     //重启监听服务
