@@ -85,5 +85,9 @@
     <string name="setting_always_on_desc">永不息屏，掉单率接近 0%</string>
     <string name="setting_about">关于</string>
     <string name="setting_about_desc">开发人员及相关信息</string>
+    <string name="setting_check_update_desc">检查是否有新版本可用</string>
+    <string name="permission_title">权限被系统拦截</string>
+    <string name="permission_mi_body">小米/红米为「未知来源应用」加了权限管控，会导致通知监听、自启动等权限被系统拒绝。\n\n请按下面路径放行后重启本应用：\n1. 打开「手机管家」→「病毒扫描」，把本应用加入白名单\n2. 设置 → 应用设置 → 应用管理 → 本应用 → 权限 → 右上角「…」→ 选择「全部权限」允许\n3. 设置 → 应用设置 → 应用管理 → 本应用 → 其他权限 → 通知使用权 允许\n4. 设置 → 省电与电池 → 应用配置 → 本应用 → 无限制</string>
+    <string name="permission_goto_settings">去设置</string>
 
 </resources>
