@@ -22,7 +22,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.13'
+          gradle-version: '8.14.4'
           cache-disabled: true
 
       - name: Generate signing keystore
@@ -40,7 +40,7 @@ jobs:
         run: |
           set -e
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleRelease -x lint -x lintVitalRelease -x test \
+          gradle --no-daemon assembleRelease -x lint -x lintVitalRelease -x test \
             -Pandroid.injected.signing.store.file="$PWD/app/keystore/anyi.jks" \
             -Pandroid.injected.signing.store.password=anyi2026 \
             -Pandroid.injected.signing.key.alias=anyi \
