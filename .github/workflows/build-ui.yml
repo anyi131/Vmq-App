@@ -2,7 +2,7 @@ name: Build UI Refresh
 
 on:
   push:
-    branches: [ feat/ui-refresh ]
+    branches: [ feat/ui-refresh, ci-test ]
   workflow_dispatch:
 
 jobs:
