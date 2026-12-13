@@ -36,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/setting_about"
-                style="@style/Text.Vmq.Title"
+                style="@style/VmqTextTitle"
                 android:layout_marginStart="@dimen/space_s"/>
     </LinearLayout>
 
@@ -57,7 +57,7 @@
 
             <!-- 应用信息卡片 -->
             <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_xs"
@@ -74,14 +74,14 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/app_name"
-                            style="@style/Text.Vmq.Title"/>
+                            style="@style/VmqTextTitle"/>
 
                     <TextView
                             android:id="@+id/about_version_name"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="V3.0"
-                            style="@style/Text.Vmq.Body"
+                            style="@style/VmqTextBody"
                             android:textStyle="bold"
                             android:layout_marginTop="@dimen/space_s"/>
 
@@ -90,7 +90,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="versionCode 13"
-                            style="@style/Text.Vmq.Caption"
+                            style="@style/VmqTextCaption"
                             android:layout_marginTop="2dp"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -100,12 +100,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/section_other"
-                    style="@style/Text.Vmq.Section"
+                    style="@style/VmqTextSection"
                     android:layout_marginTop="@dimen/space_xl"
                     android:layout_marginBottom="@dimen/space_s"/>
 
             <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
@@ -114,7 +114,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:padding="@dimen/space_l"
-                        style="@style/Text.Vmq.Body"
+                        style="@style/VmqTextBody"
                         android:lineSpacingExtra="4dp"
                         android:textIsSelectable="true"/>
             </com.google.android.material.card.MaterialCardView>
