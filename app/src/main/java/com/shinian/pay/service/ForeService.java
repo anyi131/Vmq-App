@@ -76,8 +76,12 @@ public class ForeService extends Service {
             Notification notification = buildNotification();
 
             // 启动前台服务，指定前台服务类型
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // Android 12+ 需要指定前台服务类型
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                // Android 14+：specialUse，避免 dataSync 类服务被系统限制时长
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                Log.d(TAG, "使用 Android 14+ specialUse 方式启动前台服务");
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                // Android 12~13 需要指定前台服务类型
                 startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
                 Log.d(TAG, "使用 Android 12+ 方式启动前台服务");
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -139,8 +143,8 @@ public class ForeService extends Service {
         
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder builder = new Notification.Builder(this, NOTIFICATION_CHANNEL_ID);
-            builder.setLargeIcon(BitmapFactory.decodeResource(getResources(), R.drawable.ic_launcher))
-                   .setSmallIcon(R.drawable.ic_launcher)
+            builder.setLargeIcon(BitmapFactory.decodeResource(getResources(), R.drawable.ic_notification))
+                   .setSmallIcon(R.drawable.ic_notification)
                    .setContentTitle(getString(R.string.app_name))
                    .setContentText(content)
                    .setWhen(System.currentTimeMillis())
@@ -156,8 +160,8 @@ public class ForeService extends Service {
             return notification;
         } else {
             Notification.Builder builder = new Notification.Builder(this);
-            builder.setLargeIcon(BitmapFactory.decodeResource(getResources(), R.drawable.ic_launcher))
-                   .setSmallIcon(R.drawable.ic_launcher)
+            builder.setLargeIcon(BitmapFactory.decodeResource(getResources(), R.drawable.ic_notification))
+                   .setSmallIcon(R.drawable.ic_notification)
                    .setContentTitle(getString(R.string.app_name))
                    .setContentText(content)
                    .setTicker(content)
@@ -199,12 +203,15 @@ public class ForeService extends Service {
             }
             builder.setContentTitle("V免签监控端_Pro")
                     .setContentText("收款监听与心跳服务运行中")
-                    .setSmallIcon(R.drawable.ic_launcher)
+                    .setSmallIcon(R.drawable.ic_notification)
                     .setOngoing(true);
             Notification notification = builder.build();
             if (context instanceof Service) {
                 Service svc = (Service) context;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    // Android 14+：specialUse 更宽松，不会被 dataSync 的 6 小时限制打断
+                    svc.startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     svc.startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
                 } else {
                     svc.startForeground(notificationId, notification);
