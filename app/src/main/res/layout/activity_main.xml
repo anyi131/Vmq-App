@@ -121,6 +121,16 @@
                     <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:text="@string/perm_check"
+                            android:onClick="openPermissionPanel"
+                            android:textColor="@color/md_primary_dark"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:padding="@dimen/space_xs"/>
+
+                    <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
                             android:text="@string/tap_to_admin"
                             android:onClick="admin_url"
                             android:textColor="@color/md_primary_dark"
