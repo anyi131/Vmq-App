@@ -35,7 +35,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/HelpActivity"
-                style="@style/Text.Vmq.Title"
+                style="@style/VmqTextTitle"
                 android:layout_marginStart="@dimen/space_s"/>
     </LinearLayout>
 
@@ -57,7 +57,7 @@
             <!-- 使用须知 -->
             <com.google.android.material.card.MaterialCardView
                     xmlns:app="http://schemas.android.com/apk/res-auto"
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_xs"
@@ -69,11 +69,11 @@
                         android:layout_height="wrap_content"
                         android:padding="@dimen/space_l"
                         android:text="@string/help_title"
-                        style="@style/Text.Vmq.Title"/>
+                        style="@style/VmqTextTitle"/>
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_m">
@@ -83,7 +83,7 @@
                         android:layout_height="wrap_content"
                         android:padding="@dimen/space_l"
                         android:text="@string/help_content"
-                        style="@style/Text.Vmq.Body"
+                        style="@style/VmqTextBody"
                         android:lineSpacingExtra="4dp"/>
             </com.google.android.material.card.MaterialCardView>
 
@@ -91,13 +91,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/help_content2"
-                    style="@style/Text.Vmq.Section"
+                    style="@style/VmqTextSection"
                     android:layout_marginTop="@dimen/space_xl"
                     android:layout_marginBottom="@dimen/space_s"/>
 
             <!-- 步骤 1 -->
             <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/space_m">
@@ -112,7 +112,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/help_01"
-                            style="@style/Text.Vmq.Body"
+                            style="@style/VmqTextBody"
                             android:textStyle="bold"
                             android:layout_marginBottom="@dimen/space_s"/>
 
@@ -128,7 +128,7 @@
 
             <!-- 步骤 2 -->
             <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/space_m">
@@ -143,7 +143,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/help_02"
-                            style="@style/Text.Vmq.Body"
+                            style="@style/VmqTextBody"
                             android:textStyle="bold"
                             android:layout_marginBottom="@dimen/space_s"/>
 
@@ -167,35 +167,35 @@
                     android:layout_marginBottom="@dimen/space_m">
 
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/help_03" style="@style/Text.Vmq.Body"
+                        android:text="@string/help_03" style="@style/VmqTextBody"
                         android:textStyle="bold" android:layout_marginBottom="@dimen/space_s"/>
                 <ImageView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:src="@drawable/help_pzsm3" android:adjustViewBounds="true"
                         android:maxHeight="1000dp" android:layout_marginBottom="@dimen/space_l"/>
 
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/help_04" style="@style/Text.Vmq.Body"
+                        android:text="@string/help_04" style="@style/VmqTextBody"
                         android:textStyle="bold" android:layout_marginBottom="@dimen/space_s"/>
                 <ImageView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:src="@drawable/help_pzsm4" android:adjustViewBounds="true"
                         android:maxHeight="1000dp" android:layout_marginBottom="@dimen/space_l"/>
 
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/help_05" style="@style/Text.Vmq.Body"
+                        android:text="@string/help_05" style="@style/VmqTextBody"
                         android:textStyle="bold" android:layout_marginBottom="@dimen/space_s"/>
                 <ImageView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:src="@drawable/help_pzsm5" android:adjustViewBounds="true"
                         android:maxHeight="1000dp" android:layout_marginBottom="@dimen/space_l"/>
 
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/help_06" style="@style/Text.Vmq.Body"
+                        android:text="@string/help_06" style="@style/VmqTextBody"
                         android:textStyle="bold" android:layout_marginBottom="@dimen/space_s"/>
                 <ImageView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:src="@drawable/help_pzsm6" android:adjustViewBounds="true"
                         android:maxHeight="1000dp" android:layout_marginBottom="@dimen/space_l"/>
 
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/help_07" style="@style/Text.Vmq.Body"
+                        android:text="@string/help_07" style="@style/VmqTextBody"
                         android:textStyle="bold" android:layout_marginBottom="@dimen/space_s"/>
                 <ImageView android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:src="@drawable/help_pzsm7" android:adjustViewBounds="true"
