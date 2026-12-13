@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  设置页（Material 3）
-  保留全部控件 ID 与 onClick 方法，仅重构视觉。
+  设置页（Material 3 · 图标卡片版）
+  保留全部控件 ID 与 onClick 方法。
 -->
 <LinearLayout
         xmlns:android="http://schemas.android.com/apk/res/android"
@@ -19,8 +19,7 @@
             android:layout_height="@dimen/toolbar_height"
             android:gravity="center_vertical"
             android:paddingStart="@dimen/space_xs"
-            android:paddingEnd="@dimen/space_l"
-            android:background="?android:attr/colorBackground">
+            android:paddingEnd="@dimen/space_l">
 
         <ImageButton
                 android:id="@+id/btn_back"
@@ -46,15 +45,50 @@
             android:layout_height="0dp"
             android:layout_weight="1"
             android:fillViewport="true"
-            android:clipToPadding="false"
-            android:paddingBottom="@dimen/space_xl">
+            android:clipToPadding="false">
 
         <LinearLayout
                 android:orientation="vertical"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="@dimen/space_m"
-                android:paddingEnd="@dimen/space_m">
+                android:paddingEnd="@dimen/space_m"
+                android:paddingBottom="@dimen/space_xl">
+
+            <!-- ===== 顶部渐变信息卡 ===== -->
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_header_gradient"
+                    android:padding="20dp"
+                    android:layout_marginTop="@dimen/space_xs">
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/app_name"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="18sp"
+                        android:textStyle="bold"/>
+
+                <TextView
+                        android:id="@+id/version"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/setting_current_version"
+                        android:textColor="#CCFFFFFF"
+                        android:textSize="13sp"
+                        android:layout_marginTop="6dp"/>
+
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/header_subtitle"
+                        android:textColor="#CCFFFFFF"
+                        android:textSize="12sp"
+                        android:layout_marginTop="2dp"/>
+            </LinearLayout>
 
             <!-- ===== 版本 ===== -->
             <TextView
@@ -62,8 +96,9 @@
                     android:layout_height="wrap_content"
                     android:text="@string/section_version"
                     style="@style/VmqTextSection"
-                    android:layout_marginTop="@dimen/space_m"
-                    android:layout_marginBottom="@dimen/space_s"/>
+                    android:layout_marginTop="@dimen/space_xl"
+                    android:layout_marginBottom="@dimen/space_s"
+                    android:layout_marginStart="@dimen/space_xs"/>
 
             <com.google.android.material.card.MaterialCardView
                     style="@style/VmqCard"
@@ -71,16 +106,18 @@
                     android:layout_height="wrap_content">
 
                 <LinearLayout
+                        style="@style/VmqSettingRow"
                         android:orientation="horizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
                         android:id="@+id/appupdate"
-                        android:onClick="ver_sion"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:padding="@dimen/space_l">
+                        android:onClick="ver_sion">
+
+                    <ImageView
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:src="@drawable/ic_set_update"
+                            android:background="@drawable/bg_icon_tile"
+                            android:padding="8dp"
+                            android:layout_marginEnd="@dimen/space_m"/>
 
                     <LinearLayout
                             android:layout_width="0dp"
@@ -98,8 +135,7 @@
                         <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:id="@+id/version"
-                                android:text="@string/setting_current_version"
+                                android:text="@string/setting_check_update_desc"
                                 style="@style/VmqTextCaption"
                                 android:layout_marginTop="2dp"/>
                     </LinearLayout>
@@ -113,70 +149,15 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ===== 反馈 ===== -->
-            <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/section_feedback"
-                    style="@style/VmqTextSection"
-                    android:layout_marginTop="@dimen/space_xl"
-                    android:layout_marginBottom="@dimen/space_s"/>
-
-            <com.google.android.material.card.MaterialCardView
-                    style="@style/VmqCard"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                <LinearLayout
-                        android:orientation="horizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:id="@+id/bugfeed"
-                        android:onClick="email_fk"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:padding="@dimen/space_l">
-
-                    <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                        <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/setting_feedback"
-                                style="@style/VmqTextBody"
-                                android:textStyle="bold"/>
-
-                        <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/setting_feedback_desc"
-                                style="@style/VmqTextCaption"
-                                android:layout_marginTop="2dp"/>
-                    </LinearLayout>
-
-                    <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="@color/md_on_surface_variant"
-                            android:textSize="20sp"/>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- ===== 帮助 ===== -->
+            <!-- ===== 反馈 & 帮助 ===== -->
             <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/section_help"
                     style="@style/VmqTextSection"
                     android:layout_marginTop="@dimen/space_xl"
-                    android:layout_marginBottom="@dimen/space_s"/>
+                    android:layout_marginBottom="@dimen/space_s"
+                    android:layout_marginStart="@dimen/space_xs"/>
 
             <com.google.android.material.card.MaterialCardView
                     style="@style/VmqCard"
@@ -184,44 +165,93 @@
                     android:layout_height="wrap_content">
 
                 <LinearLayout
-                        android:orientation="horizontal"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:id="@+id/softhelp"
-                        android:onClick="help_api"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:padding="@dimen/space_l">
+                        android:orientation="vertical">
 
                     <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            style="@style/VmqSettingRow"
+                            android:orientation="horizontal"
+                            android:id="@+id/bugfeed"
+                            android:onClick="email_fk">
+
+                        <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:src="@drawable/ic_set_feedback"
+                                android:background="@drawable/bg_icon_tile"
+                                android:padding="8dp"
+                                android:layout_marginEnd="@dimen/space_m"/>
+
+                        <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                            <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/setting_feedback"
+                                    style="@style/VmqTextBody"/>
+
+                            <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/setting_feedback_desc"
+                                    style="@style/VmqTextCaption"
+                                    android:layout_marginTop="2dp"/>
+                        </LinearLayout>
 
                         <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/setting_doc"
-                                style="@style/VmqTextBody"
-                                android:textStyle="bold"/>
-
-                        <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/setting_doc_desc"
-                                style="@style/VmqTextCaption"
-                                android:layout_marginTop="2dp"/>
+                                android:text="›"
+                                android:textColor="@color/md_on_surface_variant"
+                                android:textSize="20sp"/>
                     </LinearLayout>
 
-                    <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="@color/md_on_surface_variant"
-                            android:textSize="20sp"/>
+                    <LinearLayout
+                            style="@style/VmqSettingRow"
+                            android:orientation="horizontal"
+                            android:id="@+id/softhelp"
+                            android:onClick="help_api">
+
+                        <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:src="@drawable/ic_set_help"
+                                android:background="@drawable/bg_icon_tile"
+                                android:padding="8dp"
+                                android:layout_marginEnd="@dimen/space_m"/>
+
+                        <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                            <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/setting_doc"
+                                    style="@style/VmqTextBody"/>
+
+                            <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/setting_doc_desc"
+                                    style="@style/VmqTextCaption"
+                                    android:layout_marginTop="2dp"/>
+                        </LinearLayout>
+
+                        <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="›"
+                                android:textColor="@color/md_on_surface_variant"
+                                android:textSize="20sp"/>
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -233,7 +263,8 @@
                     style="@style/VmqTextSection"
                     android:textColor="@color/md_warning"
                     android:layout_marginTop="@dimen/space_xl"
-                    android:layout_marginBottom="@dimen/space_s"/>
+                    android:layout_marginBottom="@dimen/space_s"
+                    android:layout_marginStart="@dimen/space_xs"/>
 
             <com.google.android.material.card.MaterialCardView
                     style="@style/VmqCard"
@@ -241,17 +272,23 @@
                     android:layout_height="wrap_content">
 
                 <LinearLayout
-                        android:orientation="vertical"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
 
-                    <!-- 电池白名单 -->
                     <LinearLayout
                             style="@style/VmqSettingRow"
                             android:orientation="horizontal"
                             android:id="@+id/setservice1"
-                            android:onClick="dc_qx"
-                            android:background="?attr/selectableItemBackground">
+                            android:onClick="dc_qx">
+
+                        <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:src="@drawable/ic_set_battery"
+                                android:background="@drawable/bg_icon_tile"
+                                android:padding="8dp"
+                                android:layout_marginEnd="@dimen/space_m"/>
 
                         <LinearLayout
                                 android:layout_width="0dp"
@@ -281,19 +318,19 @@
                                 android:textSize="20sp"/>
                     </LinearLayout>
 
-                    <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginStart="@dimen/space_l"
-                            android:background="@color/md_outline"/>
-
-                    <!-- 保活 -->
                     <LinearLayout
                             style="@style/VmqSettingRow"
                             android:orientation="horizontal"
                             android:id="@+id/setservice"
-                            android:onClick="service_start"
-                            android:background="?attr/selectableItemBackground">
+                            android:onClick="service_start">
+
+                        <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:src="@drawable/ic_set_keepalive"
+                                android:background="@drawable/bg_icon_tile"
+                                android:padding="8dp"
+                                android:layout_marginEnd="@dimen/space_m"/>
 
                         <LinearLayout
                                 android:layout_width="0dp"
@@ -323,18 +360,18 @@
                                 android:textSize="20sp"/>
                     </LinearLayout>
 
-                    <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginStart="@dimen/space_l"
-                            android:background="@color/md_outline"/>
-
-                    <!-- 屏幕常亮 -->
                     <LinearLayout
                             style="@style/VmqSettingRow"
                             android:orientation="horizontal"
-                            android:id="@+id/state_pm"
-                            android:background="?attr/selectableItemBackground">
+                            android:id="@+id/state_pm">
+
+                        <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:src="@drawable/ic_set_brightness"
+                                android:background="@drawable/bg_icon_tile"
+                                android:padding="8dp"
+                                android:layout_marginEnd="@dimen/space_m"/>
 
                         <LinearLayout
                                 android:layout_width="0dp"
@@ -362,7 +399,6 @@
                                 android:id="@+id/state_switch"
                                 android:onClick="state_swit" />
                     </LinearLayout>
-
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -373,7 +409,8 @@
                     android:text="@string/section_other"
                     style="@style/VmqTextSection"
                     android:layout_marginTop="@dimen/space_xl"
-                    android:layout_marginBottom="@dimen/space_s"/>
+                    android:layout_marginBottom="@dimen/space_s"
+                    android:layout_marginStart="@dimen/space_xs"/>
 
             <com.google.android.material.card.MaterialCardView
                     style="@style/VmqCard"
@@ -381,16 +418,18 @@
                     android:layout_height="wrap_content">
 
                 <LinearLayout
+                        style="@style/VmqSettingRow"
                         android:orientation="horizontal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
                         android:id="@+id/softabout"
-                        android:onClick="vmq_Pro_gy"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground"
-                        android:padding="@dimen/space_l">
+                        android:onClick="vmq_Pro_gy">
+
+                    <ImageView
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:src="@drawable/ic_set_about"
+                            android:background="@drawable/bg_icon_tile"
+                            android:padding="8dp"
+                            android:layout_marginEnd="@dimen/space_m"/>
 
                     <LinearLayout
                             android:layout_width="0dp"
