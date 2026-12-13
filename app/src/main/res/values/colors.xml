@@ -1,40 +1,87 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ===== Material 3 语义色板 ===== -->
-    <color name="md_primary">#FF4A6BE8</color>
-    <color name="md_primary_dark">#FF3552C6</color>
-    <color name="md_primary_container">#FFE5EBFF</color>
-    <color name="md_on_primary">#FFFFFFFF</color>
+    <!--
+      设计语言（v3.8 全量换肤）
+      主色：深靛蓝 → 青绿渐变（金融/收款类产品的"可信"色）
+      强调：暖橙（仅用于扫码主行动，整页只有一处，形成唯一视觉焦点）
+      形态：大幅圆角 + 无描边 + 柔和阴影，取消原来满屏 1dp 灰线
+    -->
 
-    <color name="md_surface">#FFF7F8FC</color>
-    <color name="md_surface_card">#FFFFFFFF</color>
-    <color name="md_on_surface">#FF1B1D23</color>
-    <color name="md_on_surface_variant">#FF6B7280</color>
-    <color name="md_outline">#FFE3E6EE</color>
+    <!-- ===== 品牌主色（靛蓝-青） ===== -->
+    <color name="brand_ink">#FF0F1B3D</color>
+    <color name="brand_primary">#FF2A4CE0</color>
+    <color name="brand_primary_deep">#FF1B33A8</color>
+    <color name="brand_teal">#FF12B7A6</color>
+    <color name="brand_gradient_start">#FF1B33A8</color>
+    <color name="brand_gradient_mid">#FF2A4CE0</color>
+    <color name="brand_gradient_end">#FF12B7A6</color>
 
-    <color name="md_success">#FF2FBF71</color>
-    <color name="md_success_container">#FFE3F7EC</color>
-    <color name="md_warning">#FFE9A23B</color>
-    <color name="md_warning_container">#FFFDF2E2</color>
-    <color name="md_error">#FFE5484D</color>
-    <color name="md_error_container">#FFFCE8E9</color>
+    <!-- ===== 强调色（唯一焦点） ===== -->
+    <color name="accent_orange">#FFFF7A45</color>
+    <color name="accent_orange_deep">#FFE45E28</color>
+    <color name="accent_gradient_start">#FFFF8F5E</color>
+    <color name="accent_gradient_end">#FFFF5F3D</color>
+
+    <!-- ===== 背景层级 ===== -->
+    <color name="bg_page">#FFF4F6FB</color>
+    <color name="bg_card">#FFFFFFFF</color>
+    <color name="bg_card_soft">#FFF8FAFF</color>
+    <color name="bg_tint_blue">#FFEDF1FE</color>
+    <color name="bg_tint_orange">#FFFFF1EA</color>
+    <color name="bg_tint_green">#FFE8F9F4</color>
+
+    <!-- ===== 文字 ===== -->
+    <color name="text_primary">#FF101828</color>
+    <color name="text_secondary">#FF667085</color>
+    <color name="text_tertiary">#FF98A2B3</color>
+    <color name="text_on_brand">#FFFFFFFF</color>
+    <color name="text_on_brand_dim">#B3FFFFFF</color>
+
+    <!-- ===== 状态 ===== -->
+    <color name="state_success">#FF12B76A</color>
+    <color name="state_warning">#FFDC6803</color>
+    <color name="state_error">#FFF04438</color>
+
+    <color name="divider">#FFEDF0F6</color>
+    <color name="shadow_tint">#1A0F1B3D</color>
 
     <!-- 日志面板 -->
-    <color name="md_log_bg">#FF12141A</color>
-    <color name="md_log_text">#FFB9F5C9</color>
-    <color name="md_log_text_dim">#FF6E7A8A</color>
+    <color name="log_bg">#FF0B1020</color>
+    <color name="log_bg_top">#FF141C33</color>
+    <color name="log_text">#FF9AE6C4</color>
+    <color name="log_text_dim">#FF5B6B8C</color>
+    <color name="log_accent">#FF3DDC97</color>
 
-    <!-- ===== 兼容旧引用 ===== -->
-    <color name="colorPrimary">@color/md_primary</color>
-    <color name="colorPrimaryDark">@color/md_primary_dark</color>
-    <color name="colorAccent">@color/md_primary</color>
-    <color name="note_text_color">#FF9AA3B2</color>
+    <!-- ===== 兼容旧引用（保留原名，指向新色板） ===== -->
+    <color name="md_primary">@color/brand_primary</color>
+    <color name="md_primary_dark">@color/brand_primary_deep</color>
+    <color name="md_primary_container">@color/bg_tint_blue</color>
+    <color name="md_on_primary">#FFFFFFFF</color>
+    <color name="md_surface">@color/bg_page</color>
+    <color name="md_surface_card">@color/bg_card</color>
+    <color name="md_on_surface">@color/text_primary</color>
+    <color name="md_on_surface_variant">@color/text_secondary</color>
+    <color name="md_outline">@color/divider</color>
+    <color name="md_success">@color/state_success</color>
+    <color name="md_success_container">@color/bg_tint_green</color>
+    <color name="md_warning">@color/state_warning</color>
+    <color name="md_warning_container">@color/bg_tint_orange</color>
+    <color name="md_error">@color/state_error</color>
+    <color name="md_error_container">#FFFEECEB</color>
+    <color name="md_log_bg">@color/log_bg</color>
+    <color name="md_log_text">@color/log_text</color>
+    <color name="md_log_text_dim">@color/log_text_dim</color>
+
+    <color name="colorPrimary">@color/brand_primary</color>
+    <color name="colorPrimaryDark">@color/brand_primary_deep</color>
+    <color name="colorAccent">@color/brand_primary</color>
+    <color name="note_text_color">@color/text_tertiary</color>
 
     <!-- QRCode scanner color begin -->
-    <color name="viewfinder_mask">#60000000</color>
-    <color name="result_view">#B0000000</color>
+    <color name="viewfinder_mask">#66071016</color>
+    <color name="result_view">#B0071016</color>
     <color name="viewfinder_frame">#90FFFFFF</color>
-    <color name="result_point_color">#C0FFFF00</color>
-    <color name="laser_color">#6F87F3</color>
-    <color name="corner_color">#6F87F3</color>
+    <color name="result_point_color">#C0FF7A45</color>
+    <color name="laser_color">#FF12B7A6</color>
+    <color name="corner_color">#FF3DDC97</color>
 </resources>

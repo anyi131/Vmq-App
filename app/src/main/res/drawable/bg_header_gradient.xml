@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 头部大卡：深靛蓝 → 青绿的 135° 对角渐变，底部大圆角，形成"悬浮穹顶" -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
-            android:angle="135"
-            android:startColor="@color/md_primary"
-            android:endColor="#FF7A9BFF"
+            android:angle="45"
+            android:startColor="@color/brand_gradient_start"
+            android:centerColor="@color/brand_gradient_mid"
+            android:endColor="@color/brand_gradient_end"
             android:type="linear"/>
-    <corners android:radius="@dimen/radius_card"/>
+    <corners
+            android:bottomLeftRadius="30dp"
+            android:bottomRightRadius="30dp"
+            android:topLeftRadius="0dp"
+            android:topRightRadius="0dp"/>
 </shape>

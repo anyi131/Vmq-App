@@ -59,7 +59,7 @@
     <string name="share_content">V免签监控端-个人免签收款方案项目下载：%1$s</string>
 
     <!-- ===== Material 3 UI 重构新增 ===== -->
-    <string name="header_subtitle">免 Root 收款监听助手 · v3.7</string>
+    <string name="header_subtitle">免 Root 收款监听助手 · v3.8</string>
     <string name="section_connection">连接配置</string>
     <string name="section_actions">快捷操作</string>
     <string name="log_clear">清空</string>

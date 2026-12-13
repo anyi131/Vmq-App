@@ -7,9 +7,10 @@
     <dimen name="space_l">16dp</dimen>
     <dimen name="space_xl">24dp</dimen>
 
-    <!-- ===== 圆角 ===== -->
-    <dimen name="radius_card">16dp</dimen>
-    <dimen name="radius_button">12dp</dimen>
+    <!-- ===== 圆角：整体放大，形成"柔和大卡片"观感 ===== -->
+    <dimen name="radius_card">22dp</dimen>
+    <dimen name="radius_card_inner">16dp</dimen>
+    <dimen name="radius_button">14dp</dimen>
     <dimen name="radius_chip">999dp</dimen>
 
     <!-- ===== 控件尺寸 ===== -->

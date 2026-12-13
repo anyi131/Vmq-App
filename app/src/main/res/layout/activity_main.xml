@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  主界面 v3.7（视觉重构）
-  · 结构：固定头卡 + 滚动内容区（只有内容区滚，头卡不动）
-  · 系统栏安全区由 Insets.apply() 的固定 spacer 处理，与页面滚动完全隔离
-  · 控件 ID / onClick 与 MainActivity 一一对应，一个不删
+  主界面 v3.8（视觉换肤）
+  · 穹顶头卡：靛蓝→青绿 45° 渐变 + 底部 30dp 大圆角，浮在页面之上
+  · 橙色渐变主卡：整页唯一焦点，其余卡片纯白浮起
+  · 日志面板：深藏青渐变 + 顶部状态线
+  · 系统栏留白由 Insets 的固定 spacer 占据，永不滚进内容区
+  · 控件 ID / onClick 与 MainActivity 一一对应
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -12,21 +14,21 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:background="@color/md_surface"
+        android:background="@color/bg_page"
         tools:context=".ui.MainActivity">
 
-    <!-- ================= 固定头部（不滚动） ================= -->
+    <!-- ================= 穹顶头卡（固定，不滚动） ================= -->
     <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:background="@drawable/bg_header_gradient"
-            android:paddingStart="20dp"
-            android:paddingEnd="12dp"
-            android:paddingTop="14dp"
-            android:paddingBottom="16dp">
+            android:paddingStart="22dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="18dp"
+            android:paddingBottom="26dp">
 
-        <!-- 第一行：标题 + 电量 + 设置 -->
+        <!-- 标题行 -->
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -43,9 +45,10 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/app_name"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="19sp"
+                        android:textColor="@color/text_on_brand"
+                        android:textSize="21sp"
                         android:textStyle="bold"
+                        android:letterSpacing="-0.01"
                         android:maxLines="1"
                         android:ellipsize="end"/>
 
@@ -53,33 +56,32 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/header_subtitle"
-                        android:textColor="#B8FFFFFF"
+                        android:textColor="@color/text_on_brand_dim"
                         android:textSize="11sp"
-                        android:layout_marginTop="3dp"
+                        android:layout_marginTop="4dp"
                         android:maxLines="1"
                         android:ellipsize="end"/>
             </LinearLayout>
 
-            <!-- 电量徽标 -->
+            <!-- 电量胶囊 -->
             <TextView
                     android:id="@+id/sj_dl"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minWidth="52dp"
-                    android:minHeight="26dp"
+                    android:minWidth="54dp"
+                    android:minHeight="28dp"
                     android:gravity="center"
                     android:text="@string/dl"
-                    android:textColor="#FFFFFFFF"
+                    android:textColor="@color/text_on_brand"
                     android:textSize="11sp"
                     android:textStyle="bold"
-                    android:paddingStart="9dp"
-                    android:paddingEnd="9dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
                     android:background="@drawable/bg_badge_glass"
                     android:onClick="dl"
                     android:clickable="true"
                     android:focusable="true"/>
 
-            <!-- 设置齿轮 -->
             <ImageView
                     android:id="@+id/btn_settings"
                     android:layout_width="40dp"
@@ -94,17 +96,17 @@
                     android:focusable="true"/>
         </LinearLayout>
 
-        <!-- 连接状态条 -->
+        <!-- 玻璃信息条 -->
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="@drawable/bg_glass_panel"
-                android:paddingStart="14dp"
-                android:paddingEnd="10dp"
-                android:paddingTop="11dp"
-                android:paddingBottom="11dp"
-                android:layout_marginTop="12dp">
+                android:paddingStart="16dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="13dp"
+                android:paddingBottom="13dp"
+                android:layout_marginTop="16dp">
 
             <LinearLayout
                     android:layout_width="match_parent"
@@ -114,8 +116,8 @@
 
                 <View
                         android:id="@+id/dot_status"
-                        android:layout_width="7dp"
-                        android:layout_height="7dp"
+                        android:layout_width="12dp"
+                        android:layout_height="12dp"
                         android:background="@drawable/bg_dot_state"
                         android:layout_marginEnd="7dp"/>
 
@@ -124,42 +126,44 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/section_connection"
-                        android:textColor="#E6FFFFFF"
+                        android:textColor="@color/text_on_brand_dim"
                         android:textSize="11sp"
                         android:textStyle="bold"
-                        android:letterSpacing="0.08"
+                        android:letterSpacing="0.12"
                         android:maxLines="1"/>
 
                 <TextView
+                        android:id="@+id/btn_perm"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:minHeight="28dp"
-                        android:minWidth="56dp"
+                        android:minHeight="30dp"
+                        android:minWidth="62dp"
                         android:gravity="center"
                         android:text="@string/perm_check"
                         android:onClick="openPermissionPanel"
-                        android:textColor="#FFFFFFFF"
+                        android:textColor="@color/text_on_brand"
                         android:textSize="11sp"
                         android:textStyle="bold"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
+                        android:background="@drawable/bg_badge_glass"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:layout_marginEnd="6dp"
                         android:clickable="true"
                         android:focusable="true"/>
 
                 <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:minHeight="28dp"
-                        android:minWidth="56dp"
+                        android:minHeight="30dp"
+                        android:minWidth="62dp"
                         android:gravity="center"
                         android:text="@string/tap_to_admin"
                         android:onClick="admin_url"
-                        android:textColor="#CCFFFFFF"
+                        android:textColor="@color/text_on_brand_dim"
                         android:textSize="11sp"
-                        android:background="?attr/selectableItemBackground"
-                        android:paddingStart="8dp"
-                        android:paddingEnd="8dp"
+                        android:background="@drawable/bg_badge_glass"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
                         android:clickable="true"
                         android:focusable="true"/>
             </LinearLayout>
@@ -170,10 +174,11 @@
                     android:layout_height="wrap_content"
                     android:textIsSelectable="true"
                     android:text="@string/url"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="14sp"
+                    android:textColor="@color/text_on_brand"
+                    android:textSize="16sp"
                     android:textStyle="bold"
-                    android:layout_marginTop="7dp"
+                    android:letterSpacing="0.01"
+                    android:layout_marginTop="9dp"
                     android:maxLines="1"
                     android:ellipsize="middle"/>
 
@@ -183,33 +188,35 @@
                     android:layout_height="wrap_content"
                     android:textIsSelectable="true"
                     android:text="@string/key"
-                    android:textColor="#99FFFFFF"
+                    android:textColor="#80FFFFFF"
                     android:textSize="11sp"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="3dp"
                     android:maxLines="1"
                     android:ellipsize="middle"/>
         </LinearLayout>
     </LinearLayout>
 
-    <!-- ================= 可滚动内容区（唯一滚动容器） ================= -->
+    <!-- ================= 内容区（唯一滚动容器，向上咬住头卡） ================= -->
     <androidx.core.widget.NestedScrollView
             android:id="@+id/content_scroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:fillViewport="true"
-            android:scrollbars="none">
+            android:scrollbars="none"
+            android:overScrollMode="never"
+            android:layout_marginTop="-14dp">
 
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingStart="@dimen/space_m"
-                android:paddingEnd="@dimen/space_m"
-                android:paddingTop="@dimen/space_m"
-                android:paddingBottom="@dimen/space_m">
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
+                android:paddingTop="0dp"
+                android:paddingBottom="20dp">
 
-            <!-- 主操作：扫码配置 -->
+            <!-- 主行动：橙色渐变 -->
             <com.google.android.material.card.MaterialCardView
                     style="@style/VmqCardAccent"
                     android:layout_width="match_parent"
@@ -219,67 +226,73 @@
                         android:id="@+id/btn_sm"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:minHeight="64dp"
-                        android:paddingStart="@dimen/space_m"
-                        android:paddingEnd="@dimen/space_l"
-                        android:paddingTop="12dp"
-                        android:paddingBottom="12dp"
+                        android:orientation="vertical"
+                        android:minHeight="104dp"
+                        android:paddingStart="20dp"
+                        android:paddingEnd="20dp"
+                        android:paddingTop="16dp"
+                        android:paddingBottom="16dp"
+                        android:background="@drawable/bg_action_accent"
                         android:onClick="startQrCode"
                         android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground">
-
-                    <ImageView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:src="@drawable/ic_action_scan"
-                            android:padding="9dp"
-                            android:background="@drawable/bg_icon_tile_white"
-                            android:layout_marginEnd="@dimen/space_m"/>
+                        android:focusable="true">
 
                     <LinearLayout
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical">
+
+                        <ImageView
+                                android:layout_width="46dp"
+                                android:layout_height="46dp"
+                                android:src="@drawable/ic_action_scan"
+                                android:padding="10dp"
+                                android:background="@drawable/bg_icon_tile_white"
+                                android:layout_marginEnd="14dp"/>
+
+                        <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                            <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/sm"
+                                    android:textColor="#FFFFFFFF"
+                                    android:textSize="18sp"
+                                    android:textStyle="bold"
+                                    android:maxLines="1"/>
+
+                            <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/action_scan_desc"
+                                    android:textColor="#F2FFFFFF"
+                                    android:textSize="12sp"
+                                    android:layout_marginTop="3dp"
+                                    android:maxLines="1"
+                                    android:ellipsize="end"/>
+                        </LinearLayout>
 
                         <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/sm"
+                                android:text="›"
                                 android:textColor="#FFFFFFFF"
-                                android:textSize="15sp"
-                                android:textStyle="bold"
-                                android:maxLines="1"/>
-
-                        <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/action_scan_desc"
-                                android:textColor="#D9FFFFFF"
-                                android:textSize="11sp"
-                                android:layout_marginTop="2dp"
-                                android:maxLines="1"
-                                android:ellipsize="end"/>
+                                android:textSize="26sp"/>
                     </LinearLayout>
-
-                    <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="›"
-                            android:textColor="#D9FFFFFF"
-                            android:textSize="20sp"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 两列次级操作 -->
+            <!-- 两列次级操作：淡色卡 -->
             <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginTop="@dimen/space_s">
+                    android:layout_marginTop="4dp">
 
                 <com.google.android.material.card.MaterialCardView
                         style="@style/VmqCard"
@@ -291,31 +304,31 @@
                             android:id="@+id/btn_input"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
-                            android:minHeight="56dp"
-                            android:paddingStart="@dimen/space_m"
-                            android:paddingEnd="@dimen/space_m"
+                            android:orientation="vertical"
+                            android:gravity="center_horizontal"
+                            android:minHeight="86dp"
+                            android:paddingTop="14dp"
+                            android:paddingBottom="12dp"
                             android:onClick="doInput"
                             android:clickable="true"
                             android:focusable="true"
                             android:background="?attr/selectableItemBackground">
 
                         <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:src="@drawable/ic_action_input"
-                                android:padding="7dp"
-                                android:background="@drawable/bg_icon_tile"
-                                android:layout_marginEnd="9dp"/>
+                                android:padding="8dp"
+                                android:background="@drawable/bg_icon_tile"/>
 
                         <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
                                 android:text="@string/pz"
-                                style="@style/VmqTextBody"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13sp"
                                 android:textStyle="bold"
+                                android:layout_marginTop="7dp"
                                 android:maxLines="1"
                                 android:ellipsize="end"/>
                     </LinearLayout>
@@ -326,49 +339,49 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="@dimen/space_s">
+                        android:layout_marginStart="8dp">
 
                     <LinearLayout
                             android:id="@+id/btn_checkpush"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:gravity="center_vertical"
-                            android:minHeight="56dp"
-                            android:paddingStart="@dimen/space_m"
-                            android:paddingEnd="@dimen/space_m"
+                            android:orientation="vertical"
+                            android:gravity="center_horizontal"
+                            android:minHeight="86dp"
+                            android:paddingTop="14dp"
+                            android:paddingBottom="12dp"
                             android:onClick="checkPush"
                             android:clickable="true"
                             android:focusable="true"
                             android:background="?attr/selectableItemBackground">
 
                         <ImageView
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
                                 android:src="@drawable/ic_action_check"
-                                android:padding="7dp"
-                                android:background="@drawable/bg_icon_tile"
-                                android:layout_marginEnd="9dp"/>
+                                android:padding="8dp"
+                                android:background="@drawable/bg_icon_tile"/>
 
                         <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_weight="1"
                                 android:text="@string/jt"
-                                style="@style/VmqTextBody"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13sp"
                                 android:textStyle="bold"
+                                android:layout_marginTop="7dp"
                                 android:maxLines="1"
                                 android:ellipsize="end"/>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <!-- 检测心跳 -->
+            <!-- 心跳检测 -->
             <com.google.android.material.card.MaterialCardView
                     style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_s">
+                    android:layout_marginTop="4dp">
 
                 <LinearLayout
                         android:id="@+id/btn_start"
@@ -376,21 +389,21 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:minHeight="56dp"
-                        android:paddingStart="@dimen/space_m"
-                        android:paddingEnd="@dimen/space_m"
+                        android:minHeight="62dp"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="16dp"
                         android:onClick="doStart"
                         android:clickable="true"
                         android:focusable="true"
                         android:background="?attr/selectableItemBackground">
 
                     <ImageView
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
                             android:src="@drawable/ic_action_pulse"
                             android:background="@drawable/bg_icon_tile"
-                            android:padding="7dp"
-                            android:layout_marginEnd="9dp"/>
+                            android:padding="8dp"
+                            android:layout_marginEnd="13dp"/>
 
                     <LinearLayout
                             android:layout_width="0dp"
@@ -402,7 +415,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/xt"
-                                style="@style/VmqTextBody"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14sp"
                                 android:textStyle="bold"
                                 android:maxLines="1"/>
 
@@ -410,8 +424,9 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/action_heartbeat_desc"
-                                style="@style/VmqTextCaption"
-                                android:layout_marginTop="1dp"
+                                android:textColor="@color/text_tertiary"
+                                android:textSize="11sp"
+                                android:layout_marginTop="2dp"
                                 android:maxLines="1"
                                 android:ellipsize="end"/>
                     </LinearLayout>
@@ -420,8 +435,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="›"
-                            android:textColor="@color/md_on_surface_variant"
-                            android:textSize="20sp"/>
+                            android:textColor="@color/text_tertiary"
+                            android:textSize="22sp"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -431,14 +446,14 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="@dimen/space_l"
-                    android:layout_marginBottom="@dimen/space_s"
-                    android:layout_marginStart="@dimen/space_xs">
+                    android:layout_marginTop="18dp"
+                    android:layout_marginBottom="8dp"
+                    android:paddingStart="4dp">
 
                 <View
                         android:layout_width="3dp"
-                        android:layout_height="13dp"
-                        android:background="@color/md_success"
+                        android:layout_height="14dp"
+                        android:background="@color/brand_teal"
                         android:layout_marginEnd="8dp"/>
 
                 <TextView
@@ -446,7 +461,10 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="@string/ht_state"
-                        style="@style/VmqTextSection"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.04"
                         android:maxLines="1"
                         android:ellipsize="end"/>
 
@@ -454,14 +472,17 @@
                         android:id="@+id/btn_log_copy"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:minWidth="52dp"
-                        android:minHeight="34dp"
+                        android:minWidth="54dp"
+                        android:minHeight="32dp"
                         android:gravity="center"
                         android:text="@string/log_copy"
-                        style="@style/VmqTextCaption"
-                        android:textColor="@color/md_primary"
+                        android:textSize="12sp"
                         android:textStyle="bold"
-                        android:background="?attr/selectableItemBackground"
+                        android:textColor="@color/brand_primary"
+                        android:background="@drawable/bg_badge_soft_blue"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:layout_marginEnd="6dp"
                         android:onClick="copyLogs"
                         android:clickable="true"
                         android:focusable="true"/>
@@ -470,13 +491,15 @@
                         android:id="@+id/btn_log_clear"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:minWidth="52dp"
-                        android:minHeight="34dp"
+                        android:minWidth="54dp"
+                        android:minHeight="32dp"
                         android:gravity="center"
                         android:text="@string/log_clear"
-                        style="@style/VmqTextCaption"
-                        android:textColor="@color/md_on_surface_variant"
-                        android:background="?attr/selectableItemBackground"
+                        android:textSize="12sp"
+                        android:textColor="@color/text_secondary"
+                        android:background="@drawable/bg_badge_soft_grey"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
                         android:onClick="Logs"
                         android:clickable="true"
                         android:focusable="true"/>
@@ -489,15 +512,15 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:background="@drawable/bg_log_panel"
-                    android:paddingStart="2dp"
-                    android:paddingEnd="2dp"
-                    android:paddingTop="6dp"
-                    android:paddingBottom="6dp">
+                    android:paddingStart="4dp"
+                    android:paddingEnd="4dp"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp">
 
                 <ScrollView
                         android:id="@+id/logs_scroll"
                         android:layout_width="match_parent"
-                        android:layout_height="236dp"
+                        android:layout_height="238dp"
                         android:fillViewport="true"
                         android:scrollbars="vertical"
                         android:fadeScrollbars="false">
@@ -506,33 +529,32 @@
                             android:id="@+id/state_logs"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:minHeight="224dp"
+                            android:minHeight="222dp"
                             android:textIsSelectable="true"
                             android:longClickable="true"
-                            android:textColor="@color/md_log_text"
+                            android:textColor="@color/log_text"
                             android:fontFamily="monospace"
                             android:textSize="@dimen/text_log"
-                            android:lineSpacingExtra="3dp"
+                            android:lineSpacingExtra="4dp"
                             android:gravity="top"
-                            android:paddingStart="10dp"
-                            android:paddingEnd="10dp"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
                             android:paddingTop="6dp"
                             android:paddingBottom="6dp"
                             android:text="日志：null"/>
                 </ScrollView>
             </LinearLayout>
 
-            <!-- 页脚 -->
             <TextView
                     android:id="@+id/bq"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:minHeight="40dp"
+                    android:minHeight="44dp"
                     android:gravity="center"
                     android:text="@string/bq"
-                    style="@style/VmqTextCaption"
-                    android:layout_marginTop="@dimen/space_m"
-                    android:textStyle="bold"
+                    android:textColor="@color/text_tertiary"
+                    android:textSize="11sp"
+                    android:layout_marginTop="10dp"
                     android:background="?attr/selectableItemBackground"
                     android:onClick="openAuthorWebsite"
                     android:clickable="true"

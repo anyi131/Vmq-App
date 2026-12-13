@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 设置页 · 图标底 -->
+<!-- 图标底：淡靛蓝方块 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/md_primary_container"/>
-    <corners android:radius="12dp"/>
+    <solid android:color="@color/bg_tint_blue"/>
+    <corners android:radius="13dp"/>
 </shape>

@@ -3,33 +3,55 @@
 
     <!-- ===== 基础主题：Material 3 浅色 ===== -->
     <style name="AppTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <item name="colorPrimary">@color/md_primary</item>
-        <item name="colorPrimaryDark">@color/md_primary_dark</item>
-        <item name="colorAccent">@color/md_primary</item>
-        <item name="colorOnPrimary">@color/md_on_primary</item>
-        <item name="colorPrimaryContainer">@color/md_primary_container</item>
-        <item name="colorSurface">@color/md_surface</item>
-        <item name="colorOnSurface">@color/md_on_surface</item>
-        <item name="colorOnSurfaceVariant">@color/md_on_surface_variant</item>
-        <item name="colorOutline">@color/md_outline</item>
-        <item name="android:colorBackground">@color/md_surface</item>
-        <!-- v3.7：系统栏全部交给 Insets 运行时控制（HyperOS/Android 15+ 下主题声明会与
-             WindowInsetsController 冲突，导致状态栏压顶） -->
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorPrimaryDark">@color/brand_primary_deep</item>
+        <item name="colorAccent">@color/accent_orange</item>
+        <item name="colorOnPrimary">@color/text_on_brand</item>
+        <item name="colorPrimaryContainer">@color/bg_tint_blue</item>
+        <item name="colorSurface">@color/bg_page</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/divider</item>
+        <item name="android:colorBackground">@color/bg_page</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowBackground">@color/md_surface</item>
+        <item name="android:windowBackground">@color/bg_page</item>
     </style>
 
     <!-- 兼容旧代码里 style="@style/AppTheme" 的 TextView -->
     <style name="HideStyle" parent="Theme.MaterialComponents.Light.NoActionBar"/>
 
-    <!-- ===== 卡片 ===== -->
+    <!-- ===== 卡片：无描边 + 柔和阴影（原来满屏 1dp 灰线是"没变化"的元凶） ===== -->
     <style name="VmqCard" parent="CardView">
         <item name="cardCornerRadius">@dimen/radius_card</item>
-        <item name="cardElevation">0dp</item>
-        <item name="cardBackgroundColor">@color/md_surface_card</item>
-        <item name="strokeColor">@color/md_outline</item>
-        <item name="strokeWidth">1dp</item>
+        <item name="cardElevation">3dp</item>
+        <item name="cardMaxElevation">4dp</item>
+        <item name="cardBackgroundColor">@color/bg_card</item>
+        <item name="cardPreventCornerOverlap">true</item>
+        <item name="cardUseCompatPadding">true</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="rippleColor">#142A4CE0</item>
+    </style>
+
+    <!-- 主行动卡：暖橙渐变，整页唯一 -->
+    <style name="VmqCardAccent" parent="CardView">
+        <item name="cardCornerRadius">@dimen/radius_card</item>
+        <item name="cardElevation">8dp</item>
+        <item name="cardMaxElevation">10dp</item>
+        <item name="cardBackgroundColor">@android:color/transparent</item>
+        <item name="cardUseCompatPadding">true</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="rippleColor">#33FFFFFF</item>
+    </style>
+
+    <!-- 次级卡（两列快捷入口）：淡靛蓝底，和白色主卡区分层级 -->
+    <style name="VmqCardSoft" parent="CardView">
+        <item name="cardCornerRadius">@dimen/radius_card_inner</item>
+        <item name="cardElevation">2dp</item>
+        <item name="cardBackgroundColor">@color/bg_card_soft</item>
+        <item name="cardUseCompatPadding">true</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="rippleColor">#142A4CE0</item>
     </style>
 
     <!-- ===== 按钮 ===== -->
@@ -54,29 +76,28 @@
         <item name="cornerRadius">@dimen/radius_button</item>
         <item name="android:textAllCaps">false</item>
     </style>
-
     <!-- ===== 文本 ===== -->
     <style name="VmqTextTitle" parent="TextAppearance.AppCompat">
         <item name="android:textSize">@dimen/text_title</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/md_on_surface</item>
+        <item name="android:textColor">@color/text_primary</item>
     </style>
 
     <style name="VmqTextSection" parent="TextAppearance.AppCompat">
         <item name="android:textSize">@dimen/text_caption</item>
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0.08</item>
-        <item name="android:textColor">@color/md_primary</item>
+        <item name="android:textColor">@color/brand_primary</item>
     </style>
 
     <style name="VmqTextBody" parent="TextAppearance.AppCompat">
         <item name="android:textSize">@dimen/text_body</item>
-        <item name="android:textColor">@color/md_on_surface</item>
+        <item name="android:textColor">@color/text_primary</item>
     </style>
 
     <style name="VmqTextCaption" parent="TextAppearance.AppCompat">
         <item name="android:textSize">@dimen/text_caption</item>
-        <item name="android:textColor">@color/md_on_surface_variant</item>
+        <item name="android:textColor">@color/text_secondary</item>
     </style>
 
     <!-- ===== 设置项行 ===== -->
@@ -104,14 +125,6 @@
         <item name="android:paddingTop">3dp</item>
         <item name="android:paddingBottom">3dp</item>
         <item name="android:background">@drawable/bg_badge_success</item>
-        <item name="android:textColor">@color/md_success</item>
-    </style>
-
-    <!-- 强调卡片（主操作，蓝底） -->
-    <style name="VmqCardAccent" parent="CardView">
-        <item name="cardCornerRadius">@dimen/radius_card</item>
-        <item name="cardElevation">0dp</item>
-        <item name="cardBackgroundColor">@color/md_primary</item>
-        <item name="strokeWidth">0dp</item>
+        <item name="android:textColor">@color/state_success</item>
     </style>
 </resources>
