@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  主界面（Material 3 · 图标操作卡版）
-  所有控件 ID 与 onClick 方法与重构前保持一致，兼容 MainActivity 现有逻辑。
+  主界面 v3.3（渐变头卡 + 图标操作卡 + 统一卡片）
+  控件 ID 与 onClick 方法保持不变，兼容 MainActivity 现有逻辑。
 -->
 <androidx.core.widget.NestedScrollView
         xmlns:android="http://schemas.android.com/apk/res/android"
@@ -22,80 +22,90 @@
             android:paddingTop="@dimen/space_s"
             android:paddingBottom="@dimen/space_l">
 
-        <!-- ================= 页头 ================= -->
+        <!-- ================= 渐变头部 ================= -->
         <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingStart="@dimen/space_xs"
-                android:paddingEnd="@dimen/space_xs"
-                android:paddingTop="@dimen/space_s"
-                android:paddingBottom="@dimen/space_m">
-
-            <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/app_name"
-                        style="@style/VmqTextTitle"
-                        android:maxLines="1"
-                        android:ellipsize="end"/>
-
-                <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/header_subtitle"
-                        style="@style/VmqTextCaption"
-                        android:layout_marginTop="2dp"/>
-            </LinearLayout>
-
-            <!-- 电量徽标 -->
-            <TextView
-                    android:id="@+id/sj_dl"
-                    style="@style/VmqTextBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="@dimen/space_xs"
-                    android:text="@string/dl"
-                    android:onClick="dl"
-                    android:clickable="true"
-                    android:focusable="true"/>
-
-            <!-- 设置入口（不再依赖右上角菜单） -->
-            <ImageView
-                    android:id="@+id/btn_settings"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:src="@drawable/ic_action_settings"
-                    android:background="@drawable/bg_icon_tile"
-                    android:padding="9dp"
-                    android:scaleType="fitCenter"
-                    android:contentDescription="@string/setting_title"
-                    android:onClick="openSettings"
-                    android:clickable="true"
-                    android:focusable="true"/>
-
-        </LinearLayout>
-
-        <!-- ================= 连接信息卡片 ================= -->
-        <com.google.android.material.card.MaterialCardView
-                style="@style/VmqCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/md_primary_container"
-                app:strokeWidth="0dp">
+                android:orientation="vertical"
+                android:background="@drawable/bg_header_gradient"
+                android:paddingStart="20dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="16dp"
+                android:paddingBottom="18dp">
 
             <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                    <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/app_name"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="19sp"
+                            android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end"/>
+
+                    <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/header_subtitle"
+                            android:textColor="#D9FFFFFF"
+                            android:textSize="12sp"
+                            android:layout_marginTop="3dp"/>
+                </LinearLayout>
+
+                <!-- 电量徽标（半透明白） -->
+                <TextView
+                        android:id="@+id/sj_dl"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/dl"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:paddingTop="5dp"
+                        android:paddingBottom="5dp"
+                        android:background="@drawable/bg_badge_glass"
+                        android:onClick="dl"
+                        android:clickable="true"
+                        android:focusable="true"/>
+
+                <!-- 设置入口 -->
+                <ImageView
+                        android:id="@+id/btn_settings"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:layout_marginStart="8dp"
+                        android:src="@drawable/ic_action_settings_white"
+                        android:background="@drawable/bg_badge_glass"
+                        android:padding="9dp"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="@string/setting_title"
+                        android:onClick="openSettings"
+                        android:clickable="true"
+                        android:focusable="true"/>
+            </LinearLayout>
+
+            <!-- 连接信息（半透明面板） -->
+            <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="@dimen/space_l">
+                    android:background="@drawable/bg_glass_panel"
+                    android:padding="12dp"
+                    android:layout_marginTop="14dp">
 
                 <LinearLayout
                         android:layout_width="match_parent"
@@ -103,28 +113,23 @@
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
 
-                    <ImageView
-                            android:layout_width="28dp"
-                            android:layout_height="28dp"
-                            android:src="@drawable/ic_set_keepalive"
-                            android:padding="2dp"
-                            android:layout_marginEnd="@dimen/space_s"/>
-
                     <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="@string/section_connection"
-                            style="@style/VmqTextSection"
-                            android:textColor="@color/md_primary_dark"/>
+                            android:textColor="#E6FFFFFF"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:letterSpacing="0.08"/>
 
                     <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/perm_check"
                             android:onClick="openPermissionPanel"
-                            android:textColor="@color/md_primary_dark"
-                            android:textSize="12sp"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="11sp"
                             android:textStyle="bold"
                             android:padding="@dimen/space_xs"/>
 
@@ -133,9 +138,8 @@
                             android:layout_height="wrap_content"
                             android:text="@string/tap_to_admin"
                             android:onClick="admin_url"
-                            android:textColor="@color/md_primary_dark"
-                            android:textSize="12sp"
-                            android:textStyle="bold"
+                            android:textColor="#CCFFFFFF"
+                            android:textSize="11sp"
                             android:padding="@dimen/space_xs"/>
                 </LinearLayout>
 
@@ -145,9 +149,10 @@
                         android:layout_height="wrap_content"
                         android:textIsSelectable="true"
                         android:text="@string/url"
-                        style="@style/VmqTextBody"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="14sp"
                         android:textStyle="bold"
-                        android:layout_marginTop="@dimen/space_s"
+                        android:layout_marginTop="6dp"
                         android:maxLines="2"
                         android:ellipsize="end"/>
 
@@ -157,31 +162,29 @@
                         android:layout_height="wrap_content"
                         android:textIsSelectable="true"
                         android:text="@string/key"
-                        style="@style/VmqTextCaption"
+                        android:textColor="#B3FFFFFF"
+                        android:textSize="12sp"
                         android:layout_marginTop="2dp"
                         android:maxLines="2"
                         android:ellipsize="end"/>
-
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
 
-        <!-- ================= 操作区 ================= -->
+        <!-- ================= 快捷操作 ================= -->
         <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/section_actions"
                 style="@style/VmqTextSection"
-                android:layout_marginTop="@dimen/space_xl"
+                android:layout_marginTop="@dimen/space_l"
                 android:layout_marginBottom="@dimen/space_s"
                 android:layout_marginStart="@dimen/space_xs"/>
 
         <!-- 主操作：扫码配置 -->
         <com.google.android.material.card.MaterialCardView
-                style="@style/VmqCard"
+                style="@style/VmqCardAccent"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/md_primary"
-                app:strokeWidth="0dp">
+                android:layout_height="wrap_content">
 
             <LinearLayout
                     style="@style/VmqSettingRow"
@@ -191,10 +194,11 @@
                     android:background="?attr/selectableItemBackground">
 
                 <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
                         android:src="@drawable/ic_action_scan"
-                        android:padding="7dp"
+                        android:padding="8dp"
+                        android:background="@drawable/bg_icon_tile_white"
                         android:layout_marginEnd="@dimen/space_m"/>
 
                 <LinearLayout
@@ -215,7 +219,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/action_scan_desc"
-                            android:textColor="#CCFFFFFF"
+                            android:textColor="#D9FFFFFF"
                             android:textSize="12sp"
                             android:layout_marginTop="2dp"/>
                 </LinearLayout>
@@ -224,7 +228,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="›"
-                        android:textColor="#CCFFFFFF"
+                        android:textColor="#D9FFFFFF"
                         android:textSize="20sp"/>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -247,7 +251,8 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:gravity="center"
-                        android:padding="@dimen/space_m"
+                        android:paddingTop="16dp"
+                        android:paddingBottom="14dp"
                         android:id="@+id/btn_input"
                         android:onClick="doInput"
                         android:background="?attr/selectableItemBackground"
@@ -255,10 +260,11 @@
                         android:focusable="true">
 
                     <ImageView
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
                             android:src="@drawable/ic_action_input"
-                            android:padding="5dp"/>
+                            android:padding="6dp"
+                            android:background="@drawable/bg_icon_tile"/>
 
                     <TextView
                             android:layout_width="wrap_content"
@@ -266,7 +272,7 @@
                             android:text="@string/pz"
                             style="@style/VmqTextBody"
                             android:textStyle="bold"
-                            android:layout_marginTop="6dp"/>
+                            android:layout_marginTop="8dp"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -282,7 +288,8 @@
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:gravity="center"
-                        android:padding="@dimen/space_m"
+                        android:paddingTop="16dp"
+                        android:paddingBottom="14dp"
                         android:id="@+id/btn_checkpush"
                         android:onClick="checkPush"
                         android:background="?attr/selectableItemBackground"
@@ -290,10 +297,11 @@
                         android:focusable="true">
 
                     <ImageView
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
                             android:src="@drawable/ic_action_check"
-                            android:padding="5dp"/>
+                            android:padding="6dp"
+                            android:background="@drawable/bg_icon_tile"/>
 
                     <TextView
                             android:layout_width="wrap_content"
@@ -301,7 +309,7 @@
                             android:text="@string/jt"
                             style="@style/VmqTextBody"
                             android:textStyle="bold"
-                            android:layout_marginTop="6dp"/>
+                            android:layout_marginTop="8dp"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
@@ -320,8 +328,8 @@
                     android:onClick="doStart">
 
                 <ImageView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
                         android:src="@drawable/ic_action_pulse"
                         android:background="@drawable/bg_icon_tile"
                         android:padding="8dp"
@@ -363,9 +371,15 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:layout_marginTop="@dimen/space_xl"
+                android:layout_marginTop="@dimen/space_l"
                 android:layout_marginBottom="@dimen/space_s"
                 android:layout_marginStart="@dimen/space_xs">
+
+            <View
+                    android:layout_width="4dp"
+                    android:layout_height="14dp"
+                    android:background="@color/md_success"
+                    android:layout_marginEnd="8dp"/>
 
             <TextView
                     android:layout_width="0dp"
@@ -393,7 +407,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:background="@drawable/bg_log_panel"
-                android:padding="@dimen/space_s"
+                android:padding="@dimen/space_m"
                 android:minHeight="220dp">
 
             <TextView
