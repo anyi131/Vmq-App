@@ -197,6 +197,12 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
         //检测通知使用权是否启用
         if (!isNotificationListenersEnabled()) {
+            // 小米/红米：敏感权限可能被 ROM 直接拦掉，先给一次明确引导
+            SharedPreferences pv = getSharedPreferences("items", MODE_PRIVATE);
+            if (isMiuiLike() && !pv.getBoolean("perm_guide_shown", false)) {
+                pv.edit().putBoolean("perm_guide_shown", true).apply();
+                showPermissionBlockGuide();
+            }
 
             //增加一层权限判断 以防部分云手机获取不到是否开启
             if (!isNLServiceEnabled()) {
@@ -1771,6 +1777,38 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
 
         //Toast.makeText(MainActivity.this, "监听服务启动中...", Toast.LENGTH_SHORT).show();
+    }
+
+    /** 是否为小米/红米设备（这类 ROM 会对未知来源 APK 拦截敏感权限）。 */
+    private boolean isMiuiLike() {
+        String m = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase();
+        return m.contains("xiaomi") || m.contains("redmi") || getMiuiVersion() != null;
+    }
+
+    /**
+     * 权限被系统拦截时的引导弹窗（小米/红米 "未知来源应用，系统已拒绝此应用获取敏感权限"）。
+     */
+    private void showPermissionBlockGuide() {
+        try {
+            AlertDialog.Builder b = new AlertDialog.Builder(this);
+            b.setTitle(R.string.permission_title);
+            b.setMessage(R.string.permission_mi_body);
+            b.setCancelable(false);
+            b.setPositiveButton(R.string.permission_goto_settings, (d, w) -> {
+                try {
+                    Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    i.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(i);
+                } catch (Exception ignored) {
+                    gotoNotificationAccessSetting();
+                }
+            });
+            b.setNeutralButton("通知使用权", (d, w) -> gotoNotificationAccessSetting());
+            b.setNegativeButton("稍后", null);
+            b.show();
+        } catch (Throwable t) {
+            Log.w(TAG, "权限引导弹窗失败：" + t.getMessage());
+        }
     }
 
     //是否获取通知监听权限
