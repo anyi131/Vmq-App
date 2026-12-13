@@ -1,0 +1,72 @@
+name: Build With Anyi Signing
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ feat/ui-refresh ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feat/ui-refresh
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.4'
+          cache-disabled: true
+
+      - name: Prepare signing keystore
+        run: |
+          set -e
+          mkdir -p app/keystore
+          cp tools/ayrjh.jks app/keystore/anyi.jks
+          ls -l app/keystore/anyi.jks
+
+      - name: Verify alias
+        run: |
+          keytool -list -keystore app/keystore/anyi.jks -storepass 'bm666...' | head -20
+
+      - name: Apply signing config
+        run: |
+          set -e
+          python3 - <<'PY'
+          import re
+          p = 'app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          s = s.replace('/keystore/keystore.jks', '/keystore/anyi.jks')
+          s = s.replace('System.getenv("KEYSTORE_PASSWORD") ?: project.hasProperty("KEYSTORE_PASSWORD") ? project.property("KEYSTORE_PASSWORD") : ""', '"bm666..."')
+          s = s.replace('System.getenv("KEY_ALIAS") ?: (project.hasProperty("KEY_ALIAS") ? project.property("KEY_ALIAS") : "")', '"ayrjh"')
+          s = s.replace('System.getenv("KEY_PASSWORD") ?: (project.hasProperty("KEY_PASSWORD") ? project.property("KEY_PASSWORD") : "")', '"bm666..."')
+          open(p, 'w', encoding='utf-8').write(s)
+          print(s[s.index('signingConfigs'):s.index('buildTypes')])
+          PY
+
+      - name: Build Release APK
+        run: |
+          set -e
+          gradle --no-daemon assembleRelease -x lint -x lintVitalRelease -x test
+
+      - name: Verify signature
+        run: |
+          set -e
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          echo "APK=$APK"
+          keytool -printcert -jarfile "$APK" | head -12
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vmq-App-anyi
+          path: app/build/outputs/apk/release/*.apk
