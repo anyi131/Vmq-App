@@ -199,6 +199,10 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
         //检测通知使用权是否启用
         if (!isNotificationListenersEnabled()) {
+            // 统一弹出「一键配置权限」面板（逐项直达设置页）
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (!isFinishing()) PermissionChecker.show(MainActivity.this, false);
+            }, 600);
             // 小米/红米：敏感权限可能被 ROM 直接拦掉，先给一次明确引导
             SharedPreferences pv = getSharedPreferences("items", MODE_PRIVATE);
             if (isMiuiLike() && !pv.getBoolean("perm_guide_shown", false)) {
@@ -900,6 +904,11 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     }
 
     //菜单监听item
+    /** 一键配置：权限检查面板（供布局/菜单调用）。 */
+    public void openPermissionPanel(View v) {
+        PermissionChecker.show(this, true);
+    }
+
     /** 主页设置入口（顶栏齿轮）——不依赖右上角溢出菜单。 */
     public void openSettings(View v) {
         try {
