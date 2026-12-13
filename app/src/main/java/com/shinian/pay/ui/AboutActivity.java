@@ -35,9 +35,11 @@ public class AboutActivity extends AppCompatActivity {
         UiKit.applyImmersive(this);
 
         setContentView(R.layout.activity_about);
+        // v3.6：安全区处理
+        Insets.apply(this, findViewById(R.id.root_about));
 
         // 页面进入动效
-        UiKit.enterAnimation(findViewById(android.R.id.content));
+        UiKit.enterAnimation(findViewById(R.id.root_about));
         
         // 查找视图并设置返回按钮点击事件
         View btnBack = findViewById(R.id.btn_back);

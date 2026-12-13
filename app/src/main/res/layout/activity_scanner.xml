@@ -1,47 +1,107 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical">
+<!--
+  扫码页 v3.6（全局重构）
+  · 根容器 id=root_scanner，由 CaptureActivity 手动应用安全区
+  · 摄像头预览铺满全屏（沉浸），工具栏让出状态栏，闪光灯按钮让出手势条
+  · 控件 ID 与原版完全一致：toolbar / btn_back / txt_title / btn_album /
+    scanner_view / viewfinder_content / btn_flash
+-->
+<LinearLayout
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        android:id="@+id/root_scanner"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="#FF000000">
 
-    <include layout="@layout/toolbar_scanner" />
+    <!-- 顶部工具栏：由代码补上状态栏高度，避免被刘海/状态栏压住 -->
+    <androidx.appcompat.widget.Toolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="#CC000000"
+            app:contentInsetStart="0dip"
+            app:contentInsetEnd="0dip">
+
+        <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+            <ImageButton
+                    android:id="@+id/btn_back"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/back"
+                    android:padding="12dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_arrow_back_white" />
+
+            <TextView
+                    android:id="@+id/txt_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:text="@string/layout_scan"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+            <TextView
+                    android:id="@+id/btn_album"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_alignParentRight="true"
+                    android:layout_centerVertical="true"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/layout_album"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="14sp" />
+        </RelativeLayout>
+    </androidx.appcompat.widget.Toolbar>
 
     <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
         <SurfaceView
-            android:id="@+id/scanner_view"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_gravity="center" />
+                android:id="@+id/scanner_view"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="center" />
 
         <com.google.zxing.view.ViewfinderView
-            android:id="@+id/viewfinder_content"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:corner_color="@color/corner_color"
-            app:frame_color="@color/viewfinder_frame"
-            app:label_text="@string/layout_focus_qrcode"
-            app:label_text_color="@color/note_text_color"
-            app:label_text_margin_top="8dip"
-            app:label_text_size="16sp"
-            app:laser_color="@color/laser_color"
-            app:mask_color="@color/viewfinder_mask"
-            app:result_color="@color/result_view"
-            app:result_point_color="@color/result_point_color" />
+                android:id="@+id/viewfinder_content"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:corner_color="@color/corner_color"
+                app:frame_color="@color/viewfinder_frame"
+                app:label_text="@string/layout_focus_qrcode"
+                app:label_text_color="@color/note_text_color"
+                app:label_text_margin_top="8dip"
+                app:label_text_size="16sp"
+                app:laser_color="@color/laser_color"
+                app:mask_color="@color/viewfinder_mask"
+                app:result_color="@color/result_view"
+                app:result_point_color="@color/result_point_color" />
 
         <ImageButton
-            android:id="@+id/btn_flash"
-            android:layout_width="40dip"
-            android:layout_height="40dip"
-            android:layout_gravity="bottom|center_horizontal"
-            android:layout_marginBottom="30dip"
-            android:background="?attr/selectableItemBackground"
-            android:padding="6dip"
-            android:scaleType="centerInside"
-            android:src="@drawable/flash_off" />
+                android:id="@+id/btn_flash"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="36dp"
+                android:background="@drawable/bg_scanner_circle"
+                android:contentDescription="@string/note_no_flashlight"
+                android:padding="13dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/flash_off" />
     </FrameLayout>
-
 </LinearLayout>

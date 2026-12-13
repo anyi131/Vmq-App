@@ -27,7 +27,7 @@ public final class UiKit {
     private UiKit() {
     }
 
-    /** 隐藏 ActionBar，并把状态栏改成「浅底深字 + 与页面同色」。 */
+    /** 隐藏 ActionBar。状态栏处理见 {@link #applyImmersive(AppCompatActivity, View)}。 */
     public static void applyImmersive(AppCompatActivity activity) {
         if (activity == null || activity.isFinishing()) return;
         try {
@@ -35,29 +35,19 @@ public final class UiKit {
             if (bar != null) bar.hide();
         } catch (Throwable ignored) {
         }
-        try {
-            applyStatusBar(activity);
-        } catch (Throwable ignored) {
-        }
     }
 
-    /** 状态栏配色（浅色背景 + 深色图标），兼容 Android 6.0+ 的 SYSTEM_UI_FLAG_LIGHT_STATUS_BAR。 */
-    private static void applyStatusBar(AppCompatActivity activity) {
-        android.view.Window window = activity.getWindow();
-        if (window == null) return;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            window.setStatusBarColor(ContextCompat.getColor(activity, R.color.md_surface));
-            window.setNavigationBarColor(ContextCompat.getColor(activity, R.color.md_surface));
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            View decor = window.getDecorView();
-            int flags = decor.getSystemUiVisibility();
-            flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            }
-            decor.setSystemUiVisibility(flags);
-        }
+    /**
+     * 隐藏 ActionBar + edge-to-edge + 给根容器让出安全区。
+     * <p>
+     * v3.6：必须在 setContentView 之后调用，并把根容器传进来，
+     * 否则内容会顶到状态栏下面（旧版就是漏了这一步）。
+     *
+     * @param contentView 布局根容器（LinearLayout / NestedScrollView 等）
+     */
+    public static void applyImmersive(AppCompatActivity activity, View contentView) {
+        applyImmersive(activity);
+        Insets.apply(activity, contentView);
     }
 
     /** 绑定返回按钮（自动 finish），按钮为空时安全跳过。 */

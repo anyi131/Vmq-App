@@ -98,9 +98,11 @@ public class SettingActivity extends AppCompatActivity {
         UiKit.applyImmersive(this);
 
         setContentView(R.layout.activity_setting);
+        // v3.6：安全区处理（状态栏/导航栏不再压住顶部栏）
+        Insets.apply(this, findViewById(R.id.root_setting));
 
         // 页面进入动效
-        UiKit.enterAnimation(findViewById(android.R.id.content));
+        UiKit.enterAnimation(findViewById(R.id.root_setting));
 
         version = findViewById(R.id.version);
         state_switch = findViewById(R.id.state_switch);

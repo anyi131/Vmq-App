@@ -102,14 +102,17 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
         // Android 13+ 通知权限（前台服务依赖，拒绝了服务会被限制）
         requestNotificationPermissionIfNeeded();
-        // 统一界面样式（沉浸状态栏 + 隐藏标题栏）
+        // 统一界面样式（隐藏标题栏）
         UiKit.applyImmersive(this);
         setContentView(R.layout.activity_main);
+        // v3.6：edge-to-edge + 给根容器让出状态栏/导航栏安全区
+        // 旧版漏了这一步，导致渐变头卡顶到状态栏图标底下
+        Insets.apply(this, findViewById(R.id.root_main));
 
         Log.d(TAG, "布局加载完成");
 
-        // 页面进入动效
-        UiKit.enterAnimation(findViewById(android.R.id.content));
+        // 页面进入动效（对内容容器做，不对整个 decor 做，避免影响安全区 padding）
+        UiKit.enterAnimation(findViewById(R.id.root_main));
 
 
         //查找组件
@@ -946,6 +949,17 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     /** 一键配置：权限检查面板（供布局/菜单调用）。 */
     public void openPermissionPanel(View v) {
         PermissionChecker.show(this, true);
+        // 面板里可能还缺相册权限：顺手申请一次，不影响扫码主流程
+        if (!hasMediaReadPermission()) {
+            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (!isFinishing() && !isDestroyed()) {
+                        PermissionChecker.requestMedia(MainActivity.this);
+                    }
+                }
+            }, 400);
+        }
     }
 
     /** 主页设置入口（顶栏齿轮）——不依赖右上角溢出菜单。 */
@@ -1433,33 +1447,33 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
     //扫码配置
     public void startQrCode(View v) {
-        // 申请相机权限
+        // v3.6 修复闪退：相册权限绝不能再挡住扫码流程。
+        // 旧版在这里先要求 READ_MEDIA_IMAGES，且 onRequestPermissionsResult 没有对应 case，
+        // 用户拒绝后既进不了扫码页也收不到回调，表现就是「点了没反应 / 闪退」。
+        // 相册只是「从相册选图」的辅助能力，没有它摄像头扫码照常可用。
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            // 申请权限
-            ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.CAMERA}, AppConstants.REQ_PERM_CAMERA);
+            ActivityCompat.requestPermissions(MainActivity.this,
+                    new String[]{Manifest.permission.CAMERA}, AppConstants.REQ_PERM_CAMERA);
             return;
         }
-        // 相册读取权限：Android 10+ 分区存储 / Photo Picker 下不需要，只有旧系统才申请
-        // （v3.4 之前无条件申请 READ_EXTERNAL_STORAGE，在新系统上会被直接拒绝并卡住扫码流程）
-        if (!hasMediaReadPermission()) {
-            requestMyPermissions();
-            return;
+        openScanner();
+    }
+
+    /** 打开扫码页（相机权限已确认）。任何异常都兜住，宁可提示也不闪退。 */
+    private void openScanner() {
+        try {
+            Intent intent = new Intent(MainActivity.this, CaptureActivity.class);
+            startActivityForResult(intent, AppConstants.REQ_QR_CODE);
+        } catch (Throwable t) {
+            Log.e(TAG, "打开扫码页失败", t);
+            Toast.makeText(this, "无法打开扫描界面：" + t.getClass().getSimpleName()
+                    + "\n可改用「手动配置」输入网址和密钥", Toast.LENGTH_LONG).show();
         }
-        // 二维码扫码
-        Intent intent = new Intent(MainActivity.this, CaptureActivity.class);
-        startActivityForResult(intent, AppConstants.REQ_QR_CODE);
     }
 
     /** 当前系统是否已具备「从相册选二维码」的能力（含无需权限的情况）。 */
     private boolean hasMediaReadPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // 分区存储 + Photo Picker，选图无需存储权限
-            return true;
-        }
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+        return PermissionChecker.hasMediaRead(this);
     }
 
     /**
@@ -1902,7 +1916,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Android 13+：读取相册用 READ_MEDIA_IMAGES
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_MEDIA_IMAGES}, 100);
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_MEDIA_IMAGES}, PermissionChecker.REQ_MEDIA);
             } else {
                 Log.d(TAG, "requestMyPermissions: 有读取相册权限");
             }
@@ -1911,7 +1925,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
             Log.d(TAG, "requestMyPermissions: 分区存储，无需申请存储权限");
         } else {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 100);
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, PermissionChecker.REQ_MEDIA);
             } else {
                 Log.d(TAG, "requestMyPermissions: 有写SD权限");
             }
@@ -2045,7 +2059,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                 // 摄像头权限申请（startQrCode 与权限面板共用这个请求码）
                 if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     // 获得授权：继续扫码流程（已经具备相机权限，不会再次申请）
-                    startQrCode(null);
+                    openScanner();
                 } else {
                     // 被拒绝：给出可点击的兜底路径，而不是一句无处可去的提示
                     Toast.makeText(MainActivity.this, "相机权限被拒绝，正在打开应用详情页，\n请到「权限 → 相机」中手动允许", Toast.LENGTH_LONG).show();
@@ -2055,8 +2069,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
             case AppConstants.REQ_PERM_EXTERNAL_STORAGE:
                 // 文件读写权限申请（仅旧系统会走到这里）
                 if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    // 获得授权
-                    startQrCode(null);
+                    openScanner();
                 } else {
                     // 旧系统上拒绝存储权限也不该卡死扫码，相机功能仍可用
                     Toast.makeText(MainActivity.this, "未授权相册读取，将无法从相册选图；摄像头扫码仍可使用", Toast.LENGTH_LONG).show();
@@ -2068,6 +2081,16 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                 // 相册读取权限（Android 13+ READ_MEDIA_IMAGES）
                 if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     Toast.makeText(MainActivity.this, "相册读取权限已授权", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(MainActivity.this, "未授权相册读取，仍可正常扫码，\n只是不能从相册导入二维码", Toast.LENGTH_LONG).show();
+                }
+                break;
+            default:
+                // v3.6：旧版遗留的请求码 100 没有分支，用户拒绝后回调静默丢失。
+                // 这里统一兜底，无论哪个请求码都不再“点了没反应”。
+                if (requestCode == 100 && grantResults.length > 0
+                        && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    openScanner();
                 }
                 break;
         }

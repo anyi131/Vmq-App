@@ -16,9 +16,11 @@ public class HelpActivity extends AppCompatActivity {
 		UiKit.applyImmersive(this);
 
 		setContentView(R.layout.activity_help);
+        // v3.6：安全区处理
+        Insets.apply(this, findViewById(R.id.root_help));
 
 		// 页面进入动效
-		UiKit.enterAnimation(findViewById(android.R.id.content));
+		UiKit.enterAnimation(findViewById(R.id.root_help));
 		
 		// 设置返回按钮点击事件
 		View btnBack = findViewById(R.id.btn_back);
