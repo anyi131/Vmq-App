@@ -39,6 +39,7 @@ jobs:
       - name: Build Release APK
         run: |
           set -e
+          chmod +x ./gradlew
           ./gradlew --no-daemon assembleRelease -x lint -x lintVitalRelease -x test \
             -Pandroid.injected.signing.store.file="$PWD/app/keystore/anyi.jks" \
             -Pandroid.injected.signing.store.password=anyi2026 \
