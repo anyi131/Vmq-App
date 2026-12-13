@@ -46,7 +46,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/app_name"
-                        style="@style/Text.Vmq.Title"
+                        style="@style/VmqTextTitle"
                         android:maxLines="1"
                         android:ellipsize="end"/>
 
@@ -54,13 +54,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/header_subtitle"
-                        style="@style/Text.Vmq.Caption"
+                        style="@style/VmqTextCaption"
                         android:layout_marginTop="2dp"/>
             </LinearLayout>
 
             <TextView
                     android:id="@+id/sj_dl"
-                    style="@style/Text.Vmq.Badge"
+                    style="@style/VmqTextBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/space_s"
@@ -73,7 +73,7 @@
 
         <!-- ================= 连接信息卡片 ================= -->
         <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Vmq.Card"
+                style="@style/VmqCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardBackgroundColor="@color/md_primary_container"
@@ -89,7 +89,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/section_connection"
-                        style="@style/Text.Vmq.Section"/>
+                        style="@style/VmqTextSection"/>
 
                 <TextView
                         android:id="@+id/txt_host"
@@ -97,7 +97,7 @@
                         android:layout_height="wrap_content"
                         android:textIsSelectable="true"
                         android:text="@string/url"
-                        style="@style/Text.Vmq.Body"
+                        style="@style/VmqTextBody"
                         android:textStyle="bold"
                         android:layout_marginTop="@dimen/space_s"
                         android:maxLines="2"
@@ -109,7 +109,7 @@
                         android:layout_height="wrap_content"
                         android:textIsSelectable="true"
                         android:text="@string/key"
-                        style="@style/Text.Vmq.Caption"
+                        style="@style/VmqTextCaption"
                         android:layout_marginTop="2dp"
                         android:maxLines="2"
                         android:ellipsize="end"/>
@@ -122,13 +122,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/section_actions"
-                style="@style/Text.Vmq.Section"
+                style="@style/VmqTextSection"
                 android:layout_marginTop="@dimen/space_xl"
                 android:layout_marginBottom="@dimen/space_s"/>
 
         <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_sm"
-                style="@style/Widget.Vmq.Button.Primary"
+                style="@style/VmqButtonPrimary"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/button_height"
                 android:onClick="startQrCode"
@@ -143,7 +143,7 @@
 
             <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_input"
-                    style="@style/Widget.Vmq.Button.Outlined"
+                    style="@style/VmqButtonOutlined"
                     android:layout_width="0dp"
                     android:layout_height="@dimen/button_height"
                     android:layout_weight="1"
@@ -153,7 +153,7 @@
 
             <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_checkpush"
-                    style="@style/Widget.Vmq.Button.Outlined"
+                    style="@style/VmqButtonOutlined"
                     android:layout_width="0dp"
                     android:layout_height="@dimen/button_height"
                     android:layout_weight="1"
@@ -165,7 +165,7 @@
 
         <com.google.android.material.button.MaterialButton
                 android:id="@+id/btn_start"
-                style="@style/Widget.Vmq.Button.Tonal"
+                style="@style/VmqButtonTonal"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/button_height"
                 android:layout_marginTop="@dimen/space_s"
@@ -187,7 +187,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="@string/ht_state"
-                    style="@style/Text.Vmq.Section"
+                    style="@style/VmqTextSection"
                     android:onClick="Logs"
                     android:maxLines="1"
                     android:ellipsize="end"/>
@@ -196,7 +196,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/log_clear"
-                    style="@style/Text.Vmq.Caption"
+                    style="@style/VmqTextCaption"
                     android:textColor="@color/md_primary"
                     android:onClick="dl"
                     android:padding="@dimen/space_xs"/>
@@ -231,7 +231,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/bq"
-                style="@style/Text.Vmq.Caption"
+                style="@style/VmqTextCaption"
                 android:gravity="center"
                 android:layout_marginTop="@dimen/space_l"
                 android:textStyle="bold"
