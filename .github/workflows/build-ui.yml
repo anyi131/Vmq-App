@@ -1,6 +1,8 @@
 name: Build UI Refresh
 
 on:
+  push:
+    branches: [ feat/ui-refresh ]
   workflow_dispatch:
 
 jobs:
