@@ -106,4 +106,12 @@
         <item name="android:background">@drawable/bg_badge_success</item>
         <item name="android:textColor">@color/md_success</item>
     </style>
+
+    <!-- 强调卡片（主操作，蓝底） -->
+    <style name="VmqCardAccent" parent="CardView">
+        <item name="cardCornerRadius">@dimen/radius_card</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardBackgroundColor">@color/md_primary</item>
+        <item name="strokeWidth">0dp</item>
+    </style>
 </resources>
