@@ -1083,6 +1083,18 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
             gy.show(); //显示对话框
             return true;
         }
+    /** 主页设置入口（顶栏齿轮）——不依赖右上角溢出菜单。 */
+    public void openSettings(View v) {
+        try {
+            Intent set = new Intent();
+            set.setClass(MainActivity.this, SettingActivity.class);
+            startActivity(set);
+        } catch (Throwable t) {
+            Log.w(TAG, "打开设置失败：" + t.getMessage());
+            Toast.makeText(this, "打开设置失败", Toast.LENGTH_SHORT).show();
+        }
+    }
+
         //设置
         else if (itemId == R.id.setting) {
             Intent set = new Intent();
