@@ -1,0 +1,56 @@
+name: Build UI Refresh
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+          cache-disabled: true
+
+      - name: Generate signing keystore
+        run: |
+          set -e
+          mkdir -p app/keystore
+          keytool -genkeypair -v \
+            -keystore app/keystore/anyi.jks \
+            -alias anyi \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass anyi2026 -keypass anyi2026 \
+            -dname "C=CN, O=Yifenxiang, OU=Anyi, CN=Anyi Software"
+
+      - name: Build Release APK
+        run: |
+          set -e
+          ./gradlew --no-daemon assembleRelease -x lint -x lintVitalRelease -x test \
+            -Pandroid.injected.signing.store.file="$PWD/app/keystore/anyi.jks" \
+            -Pandroid.injected.signing.store.password=anyi2026 \
+            -Pandroid.injected.signing.key.alias=anyi \
+            -Pandroid.injected.signing.key.password=anyi2026
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          find app/build/outputs/apk -name "*.apk" -exec cp {} out/ \;
+          ls -lh out
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Vmq-App-Material3
+          path: out/*.apk
