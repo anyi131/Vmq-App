@@ -1,6 +1,8 @@
 name: Keytool Probe
 
 on:
+  push:
+    branches: [ feat/ui-refresh ]
   workflow_dispatch:
 
 jobs:
