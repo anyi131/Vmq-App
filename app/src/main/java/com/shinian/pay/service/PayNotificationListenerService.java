@@ -3,6 +3,7 @@ package com.shinian.pay.service;
 import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.icu.text.SimpleDateFormat;
 import android.os.*;
@@ -152,6 +153,15 @@ public class PayNotificationListenerService extends NotificationListenerService 
     // 微信支付标题关键字
     private static final String[] WECHAT_PAY_TITLES = {
         "微信支付", "微信收款助手", "微信收款商业版", "对外收款", "企业微信","Weixin Cashier Assistant"
+    };
+
+    /**
+     * 标题模糊匹配关键字（覆盖新版"微信收款到账""收款到账通知""经营账户收款"等模板）。
+     * 旧实现用 equals 精确比对，模板一改就整条丢弃且不留日志。
+     */
+    private static final String[] WECHAT_TITLE_KEYWORDS = {
+        "微信支付", "微信收款", "收款助手", "收款商业版", "收款到账", "收款通知",
+        "经营账户", "对外收款", "企业微信", "收钱码", "Weixin", "WeChat"
     };
     
     // 金额提取正则表达式（预编译提升性能）
@@ -581,7 +591,7 @@ public class PayNotificationListenerService extends NotificationListenerService 
         if (TextUtils.isEmpty(title) && TextUtils.isEmpty(content)) return;
 
 
-        // 检查是否为支付相关标题
+        // 标题匹配：先精确（保持原行为），再模糊关键字（兼容新模板）
         boolean isPayTitle = false;
         for (String payTitle : WECHAT_PAY_TITLES) {
             if (payTitle.equals(title)) {
@@ -589,11 +599,25 @@ public class PayNotificationListenerService extends NotificationListenerService 
                 break;
             }
         }
+        if (!isPayTitle) {
+            for (String kw : WECHAT_TITLE_KEYWORDS) {
+                if (title != null && title.contains(kw)) {
+                    isPayTitle = true;
+                    break;
+                }
+            }
+        }
+        if (!isPayTitle) {
+            // 新版微信收款通知常见形态：标题是"微信收款到账"/"收款到账通知"，正文含"收款"
+            if (content != null && content.contains("收款") && (content.contains("元") || content.contains("到账"))) {
+                isPayTitle = true;
+            }
+        }
         // title 不匹配
         if (!isPayTitle) return;
 
-        // 忽略支付消息
-        if (!content.contains("收款") || content.contains("已支付")) return;
+        // 忽略非入账类消息（"已支付"是付款成功提示，不是收款）
+        if (content == null || !content.contains("收款") || content.contains("已支付")) return;
 
 
         // 尝试获取金额（重试一次避免掉单）
@@ -627,6 +651,17 @@ public class PayNotificationListenerService extends NotificationListenerService 
 
         // 初始化心跳线程
         initAppHeart();
+        // 兜底：启动独立心跳服务（进程被杀后仍能自愈）
+        try {
+            Intent hb = new Intent(this, HeartbeatService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(hb);
+            } else {
+                startService(hb);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "启动心跳守护服务失败：" + t.getMessage());
+        }
         //延迟发送监听日志
         mainHandler.postDelayed(new Runnable() {
             @Override

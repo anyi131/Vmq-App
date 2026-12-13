@@ -1,13 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
-        <!-- Customize your theme here. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
+    <!-- ===== 基础主题：Material 3 浅色 ===== -->
+    <style name="AppTheme" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/md_primary</item>
+        <item name="colorPrimaryDark">@color/md_primary_dark</item>
+        <item name="colorAccent">@color/md_primary</item>
+        <item name="colorOnPrimary">@color/md_on_primary</item>
+        <item name="colorPrimaryContainer">@color/md_primary_container</item>
+        <item name="colorSurface">@color/md_surface</item>
+        <item name="colorOnSurface">@color/md_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/md_on_surface_variant</item>
+        <item name="colorOutline">@color/md_outline</item>
+        <item name="android:colorBackground">@color/md_surface</item>
+        <item name="android:statusBarColor">@color/md_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/md_surface</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@color/md_surface</item>
     </style>
-	<!--隐藏标题栏-->
-	<style name="HideStyle" parent="Theme.AppCompat.Light.NoActionBar"/>
-        
+
+    <!-- 兼容旧代码里 style="@style/AppTheme" 的 TextView -->
+    <style name="HideStyle" parent="Theme.MaterialComponents.Light.NoActionBar"/>
+
+    <!-- ===== 卡片 ===== -->
+    <style name="Widget.Vmq.Card" parent="Widget.MaterialComponents.CardView">
+        <item name="cardCornerRadius">@dimen/radius_card</item>
+        <item name="cardElevation">0dp</item>
+        <item name="cardBackgroundColor">@color/md_surface_card</item>
+        <item name="strokeColor">@color/md_outline</item>
+        <item name="strokeWidth">1dp</item>
+    </style>
+
+    <!-- ===== 按钮 ===== -->
+    <style name="Widget.Vmq.Button.Primary" parent="Widget.MaterialComponents.Button">
+        <item name="android:layout_height">@dimen/button_height</item>
+        <item name="android:textSize">@dimen/text_subtitle</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="cornerRadius">@dimen/radius_button</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="Widget.Vmq.Button.Tonal" parent="Widget.MaterialComponents.Button.UnelevatedButton">
+        <item name="android:layout_height">@dimen/button_height</item>
+        <item name="android:textSize">@dimen/text_subtitle</item>
+        <item name="cornerRadius">@dimen/radius_button</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <style name="Widget.Vmq.Button.Outlined" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="android:layout_height">@dimen/button_height</item>
+        <item name="android:textSize">@dimen/text_subtitle</item>
+        <item name="cornerRadius">@dimen/radius_button</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+    <!-- ===== 文本 ===== -->
+    <style name="Text.Vmq.Title" parent="TextAppearance.MaterialComponents.Headline6">
+        <item name="android:textSize">@dimen/text_title</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+
+    <style name="Text.Vmq.Section" parent="TextAppearance.MaterialComponents.Overline">
+        <item name="android:textSize">@dimen/text_caption</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textColor">@color/md_primary</item>
+    </style>
+
+    <style name="Text.Vmq.Body" parent="TextAppearance.MaterialComponents.Body2">
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:textColor">@color/md_on_surface</item>
+    </style>
+
+    <style name="Text.Vmq.Caption" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">@dimen/text_caption</item>
+        <item name="android:textColor">@color/md_on_surface_variant</item>
+    </style>
+
+    <!-- ===== 设置项行 ===== -->
+    <style name="Widget.Vmq.SettingRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/row_height</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingStart">@dimen/space_l</item>
+        <item name="android:paddingEnd">@dimen/space_l</item>
+        <item name="android:paddingTop">@dimen/space_m</item>
+        <item name="android:paddingBottom">@dimen/space_m</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- ===== 状态徽标 ===== -->
+    <style name="Text.Vmq.Badge" parent="TextAppearance.MaterialComponents.Caption">
+        <item name="android:textSize">@dimen/text_caption</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:paddingStart">10dp</item>
+        <item name="android:paddingEnd">10dp</item>
+        <item name="android:paddingTop">3dp</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:background">@drawable/bg_badge_success</item>
+        <item name="android:textColor">@color/md_success</item>
+    </style>
 </resources>

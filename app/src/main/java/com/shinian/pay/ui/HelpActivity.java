@@ -12,12 +12,13 @@ public class HelpActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 		
-		// 隐藏系统标题栏
-		if (getSupportActionBar() != null) {
-			getSupportActionBar().hide(); // 隐藏标题栏
-		}
-		
+		// 统一界面样式（沉浸状态栏 + 隐藏标题栏）
+		UiKit.applyImmersive(this);
+
 		setContentView(R.layout.activity_help);
+
+		// 页面进入动效
+		UiKit.enterAnimation(findViewById(android.R.id.content));
 		
 		// 设置返回按钮点击事件
 		View btnBack = findViewById(R.id.btn_back);

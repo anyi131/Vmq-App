@@ -38,6 +38,13 @@ public class ForeService extends Service {
         // Android 14 关键修复：立即调用 startForeground()
         // 必须在 5 秒内完成，越快越好
         setNotification();
+        // 顺带拉起独立心跳守护服务，形成双保险
+        try {
+            Intent hb = new Intent(this, HeartbeatService.class);
+            startService(hb);
+        } catch (Throwable t) {
+            Log.w(TAG, "启动心跳守护服务失败：" + t.getMessage());
+        }
         // 确保服务被杀死后重启
         return START_STICKY;
     }
@@ -169,5 +176,41 @@ public class ForeService extends Service {
     @Override
     public IBinder onBind(Intent intent) {
         return null;
+    }
+
+    /**
+     * 供其它服务复用的前台通知（避免重复实现渠道与 PendingIntent 逻辑）。
+     */
+    public static void promoteToForeground(Context context, int notificationId) {
+        try {
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                NotificationChannel channel = new NotificationChannel(
+                        NOTIFICATION_CHANNEL_ID, "V免签监控端_Pro 核心服务", NotificationManager.IMPORTANCE_LOW);
+                channel.setDescription("用于显示核心服务运行状态");
+                nm.createNotificationChannel(channel);
+            }
+            Notification.Builder builder;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                builder = new Notification.Builder(context, NOTIFICATION_CHANNEL_ID);
+            } else {
+                builder = new Notification.Builder(context);
+            }
+            builder.setContentTitle("V免签监控端_Pro")
+                    .setContentText("收款监听与心跳服务运行中")
+                    .setSmallIcon(R.drawable.ic_launcher)
+                    .setOngoing(true);
+            Notification notification = builder.build();
+            if (context instanceof Service) {
+                Service svc = (Service) context;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    svc.startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+                } else {
+                    svc.startForeground(notificationId, notification);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
     }
 }

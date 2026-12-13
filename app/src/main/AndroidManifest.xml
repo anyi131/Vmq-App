@@ -138,6 +138,12 @@
                 android:exported="true"
                 android:foregroundServiceType="dataSync"/>
 
+        <!-- 独立心跳守护服务：进程被杀后靠 START_STICKY + AlarmManager 自愈 -->
+        <service
+                android:name=".service.HeartbeatService"
+                android:enabled="true"
+                android:exported="false"/>
+
         <service
                 android:name=".service.DaemonService"
                 android:enabled="true"

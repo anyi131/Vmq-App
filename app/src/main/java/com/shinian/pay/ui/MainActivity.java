@@ -98,9 +98,14 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         
         // 自动适配屏幕
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        // 统一界面样式（沉浸状态栏 + 隐藏标题栏）
+        UiKit.applyImmersive(this);
         setContentView(R.layout.activity_main);
 
         Log.d(TAG, "布局加载完成");
+
+        // 页面进入动效
+        UiKit.enterAnimation(findViewById(android.R.id.content));
 
 
         //查找组件
@@ -229,8 +234,10 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         key = read.getString("key", "");
 
         if (host != null && key != null && host != "" && key != "") {
-            txthost.setText(" 通知地址：" + host);
-            txtkey.setText(" 通讯密钥：" + key);
+            txthost.setText(host);
+            txtkey.setText("通讯密钥：" + key);
+            // 启动独立心跳守护服务，避免进程被杀后心跳彻底中断
+            startHeartbeatService();
             isOk = true;
         }
 
@@ -1291,10 +1298,10 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     //后台管理
     public void admin_url(View v) {
         String url = txthost.getText().toString();
-        if (url.equals("通知地址：请手动配置")) {
+        if (url == null || url.contains("请手动配置") || url.trim().isEmpty()) {
             Toast.makeText(this, "请先配置数据！", Toast.LENGTH_LONG).show();
         } else {
-            String Url = url.substring(6);
+            String Url = url.startsWith("通知地址：") ? url.substring(6) : url;
             Intent intent_d = new Intent();
             intent_d.setAction("android.intent.action.VIEW");
             Uri content_url = Uri.parse("http://" + Url);
@@ -1364,8 +1371,8 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
             //检查电池白名单权限
             ignoreBatteryOptimization(this);
             //将扫描出的信息显示出来
-            txthost.setText(" 通知地址：" + tmp[0]);
-            txtkey.setText(" 通讯密钥：" + tmp[1]);
+            txthost.setText(tmp[0]);
+            txtkey.setText("通讯密钥：" + tmp[1]);
             host = tmp[0];
             key = tmp[1];
 
@@ -1440,8 +1447,8 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                 //检查电池白名单权限
                 ignoreBatteryOptimization(MainActivity.this);
                 //将配置的信息显示出来
-                txthost.setText(" 通知地址：" + tmp[0]);
-                txtkey.setText(" 通讯密钥：" + tmp[1]);
+                txthost.setText(tmp[0]);
+                txtkey.setText("通讯密钥：" + tmp[1]);
                 host = tmp[0];
                 key = tmp[1];
 
@@ -1597,6 +1604,20 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     }
 
     //清除所有日志
+    /** 启动独立心跳守护服务（STICKY + AlarmManager 自愈）。 */
+    private void startHeartbeatService() {
+        try {
+            Intent hb = new Intent(this, com.shinian.pay.service.HeartbeatService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(hb);
+            } else {
+                startService(hb);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "启动心跳守护服务失败：" + t.getMessage());
+        }
+    }
+
     public void Logs(View v) {
         runOnUiThread(new Runnable() {
 
