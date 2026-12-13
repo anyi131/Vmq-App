@@ -816,6 +816,7 @@ public class PayNotificationListenerService extends NotificationListenerService 
             conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(8 * 1000);
+            conn.setReadTimeout(10 * 1000); // v3.9：原代码读未设超时，网络卡住会永久阻塞
                 
             //通过输入流获取 html 数据
             inStream = conn.getInputStream();

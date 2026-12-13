@@ -196,25 +196,18 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- ================= 内容区（唯一滚动容器，向上咬住头卡） ================= -->
-    <androidx.core.widget.NestedScrollView
+    <!-- ================= 内容区（v3.9：固定不滚动，向上咬住头卡） ================= -->
+    <LinearLayout
             android:id="@+id/content_scroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:fillViewport="true"
-            android:scrollbars="none"
-            android:overScrollMode="never"
-            android:layout_marginTop="-14dp">
-
-        <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingTop="0dp"
-                android:paddingBottom="20dp">
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="12dp"
+            android:layout_marginTop="-16dp">
 
             <!-- 主行动：橙色渐变 -->
             <com.google.android.material.card.MaterialCardView
@@ -227,7 +220,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:minHeight="104dp"
+                        android:minHeight="112dp"
                         android:paddingStart="20dp"
                         android:paddingEnd="20dp"
                         android:paddingTop="16dp"
@@ -292,7 +285,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginTop="4dp">
+                    android:layout_marginTop="8dp">
 
                 <com.google.android.material.card.MaterialCardView
                         style="@style/VmqCard"
@@ -306,7 +299,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
                             android:gravity="center_horizontal"
-                            android:minHeight="86dp"
+                            android:minHeight="96dp"
                             android:paddingTop="14dp"
                             android:paddingBottom="12dp"
                             android:onClick="doInput"
@@ -347,7 +340,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="vertical"
                             android:gravity="center_horizontal"
-                            android:minHeight="86dp"
+                            android:minHeight="96dp"
                             android:paddingTop="14dp"
                             android:paddingBottom="12dp"
                             android:onClick="checkPush"
@@ -381,7 +374,7 @@
                     style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp">
+                    android:layout_marginTop="8dp">
 
                 <LinearLayout
                         android:id="@+id/btn_start"
@@ -389,7 +382,7 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:minHeight="62dp"
+                        android:minHeight="72dp"
                         android:paddingStart="16dp"
                         android:paddingEnd="16dp"
                         android:onClick="doStart"
@@ -446,8 +439,8 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginTop="18dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="24dp"
+                    android:layout_marginBottom="12dp"
                     android:paddingStart="4dp">
 
                 <View
@@ -509,7 +502,9 @@
             <LinearLayout
                     android:id="@+id/logs_linear_layout"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:minHeight="150dp"
                     android:orientation="vertical"
                     android:background="@drawable/bg_log_panel"
                     android:paddingStart="4dp"
@@ -520,7 +515,7 @@
                 <ScrollView
                         android:id="@+id/logs_scroll"
                         android:layout_width="match_parent"
-                        android:layout_height="238dp"
+                        android:layout_height="match_parent"
                         android:fillViewport="true"
                         android:scrollbars="vertical"
                         android:fadeScrollbars="false">
@@ -529,7 +524,7 @@
                             android:id="@+id/state_logs"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:minHeight="222dp"
+                            android:minHeight="120dp"
                             android:textIsSelectable="true"
                             android:longClickable="true"
                             android:textColor="@color/log_text"
@@ -554,11 +549,10 @@
                     android:text="@string/bq"
                     android:textColor="@color/text_tertiary"
                     android:textSize="11sp"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
                     android:background="?attr/selectableItemBackground"
                     android:onClick="openAuthorWebsite"
                     android:clickable="true"
                     android:focusable="true"/>
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
 </LinearLayout>

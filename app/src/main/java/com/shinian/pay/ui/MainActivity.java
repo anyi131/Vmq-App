@@ -50,6 +50,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.concurrent.TimeUnit;
 
 /*
  email：shiniana@qq.com
@@ -733,6 +734,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod("GET");
         conn.setConnectTimeout(8 * 1000);
+        conn.setReadTimeout(10 * 1000); // v3.9：原代码读未设超时，网络卡住会永久阻塞
         //通过输入流获取html数据
         InputStream inStream = conn.getInputStream();
         //获取html的二进制数组
@@ -1497,7 +1499,11 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
             String sign = md5(t + tmp[1]);
 
 
-            OkHttpClient okHttpClient = new OkHttpClient();
+            OkHttpClient okHttpClient = new OkHttpClient.Builder()
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(10, TimeUnit.SECONDS)
+                    .callTimeout(15, TimeUnit.SECONDS)
+                    .build();
             Request request = new Request.Builder().url("http://" + tmp[0] + "/appHeart?t=" + t + "&sign=" + sign).method("GET", null).build();
             Call call = okHttpClient.newCall(request);
             call.enqueue(new Callback() {
@@ -1563,7 +1569,11 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                 String t = String.valueOf(new Date().getTime());
                 String sign = md5(t + tmp[1]);
 
-                OkHttpClient okHttpClient = new OkHttpClient();
+                OkHttpClient okHttpClient = new OkHttpClient.Builder()
+                    .connectTimeout(10, TimeUnit.SECONDS)
+                    .readTimeout(10, TimeUnit.SECONDS)
+                    .callTimeout(15, TimeUnit.SECONDS)
+                    .build();
                 Request request = new Request.Builder().url("http://" + tmp[0] + "/appHeart?t=" + t + "&sign=" + sign)
                         .method("GET", null).build();
                 Call call = okHttpClient.newCall(request);
@@ -1611,21 +1621,37 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         String t = String.valueOf(new Date().getTime());
         String sign = md5(t + key);
 
-        OkHttpClient okHttpClient = new OkHttpClient();
+        // v3.9 修复 ANR：加 10 秒超时，避免 OkHttp 默认 0 超时（永不超时）长时间挂起
+        OkHttpClient okHttpClient = new OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(10, TimeUnit.SECONDS)
+                .writeTimeout(10, TimeUnit.SECONDS)
+                .callTimeout(15, TimeUnit.SECONDS)
+                .build();
         Request request = new Request.Builder().url("http://" + host + "/appHeart?t=" + t + "&sign=" + sign)
                 .method("GET", null).build();
         Call call = okHttpClient.newCall(request);
         call.enqueue(new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                Looper.prepare();
-                Toast.makeText(MainActivity.this, "心跳状态错误，请检查配置是否正确!", Toast.LENGTH_SHORT).show();
-                Looper.loop();
+                // v3.9 修复 ANR：原代码在主线程 Looper.prepare() + Looper.loop()，
+                // 会让主线程进入死循环永不返回 —— 这就是"无响应"的主因。
+                // 回调本身已是非主线程，Toast 必须 post 到主线程。
+                final String reason = describeIoError(e);
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(MainActivity.this, "心跳失败：" + reason, Toast.LENGTH_SHORT).show();
+                    }
+                });
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())
+                            + "\n" + "心跳失败：" + reason);
+                }
             }
 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
-                Looper.prepare();
                 try {
                     //解析JSON内容
                     String str = response.body().string();
@@ -1652,10 +1678,23 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                         sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()) + "\n" + "心跳错误：" + error);
                     }
+                } catch (Exception e) {
+                    Log.e(TAG, "心跳响应解析异常", e);
                 }
-                Looper.loop();
+                // v3.9：删除 Looper.loop() —— 在回调线程调用会让该线程死循环
             }
         });
+    }
+
+    /** v3.9：把网络异常翻译成给用户看的短句，避免 Toast 出现 null */
+    static String describeIoError(IOException e) {
+        if (e == null) { return "网络异常"; }
+        if (e instanceof java.net.UnknownHostException) { return "无法解析服务器地址"; }
+        if (e instanceof java.net.ConnectException) { return "无法连接服务器"; }
+        if (e instanceof java.net.SocketTimeoutException) { return "连接超时"; }
+        if (e instanceof javax.net.ssl.SSLException) { return "安全连接失败"; }
+        String m = e.getMessage();
+        return (m == null || m.trim().isEmpty()) ? e.getClass().getSimpleName() : m;
     }
 
     // 检测监听

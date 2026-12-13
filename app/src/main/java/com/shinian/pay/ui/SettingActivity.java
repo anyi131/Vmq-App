@@ -41,6 +41,7 @@ public class SettingActivity extends AppCompatActivity {
     private static final int RESTART_DELAY_OPEN = 2000;  // 开启时延迟2秒
     private static final int RESTART_DELAY_CLOSE = 1500; // 关闭时延迟1.5秒
     private static final int HTTP_TIMEOUT = 8000;
+    private static final int HTTP_READ_TIMEOUT = 8000;
 
     // 动态注册锁屏等广播
     private ScreenReceiverUtil mScreenListener;
@@ -424,6 +425,7 @@ public class SettingActivity extends AppCompatActivity {
         HttpURLConnection conn = (HttpURLConnection) url.openConnection();
         conn.setRequestMethod("POST");
         conn.setConnectTimeout(HTTP_TIMEOUT);
+        conn.setReadTimeout(HTTP_READ_TIMEOUT); // v3.9：原代码只设连接超时，读未设则可能永久阻塞
 
         InputStream inStream = null;
         try {
