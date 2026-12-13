@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.shinian.pay"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.shinian.pay"
-        minSdk = 21
-        targetSdk = 34
+        minSdk = 23
+        targetSdk = 36
         versionCode = 13
         versionName = "3.0"
 
