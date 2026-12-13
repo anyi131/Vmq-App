@@ -31,12 +31,13 @@ public class AboutActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 统一界面样式（沉浸状态栏 + 隐藏标题栏）
+        UiKit.applyImmersive(this);
+
         setContentView(R.layout.activity_about);
-        
-        // 隐藏标题栏
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().hide();
-        }
+
+        // 页面进入动效
+        UiKit.enterAnimation(findViewById(android.R.id.content));
         
         // 查找视图并设置返回按钮点击事件
         View btnBack = findViewById(R.id.btn_back);

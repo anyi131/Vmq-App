@@ -94,12 +94,13 @@ public class SettingActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // 隐藏标题栏
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().hide();
-        }
+        // 统一界面样式（沉浸状态栏 + 隐藏标题栏）
+        UiKit.applyImmersive(this);
 
         setContentView(R.layout.activity_setting);
+
+        // 页面进入动效
+        UiKit.enterAnimation(findViewById(android.R.id.content));
 
         version = findViewById(R.id.version);
         state_switch = findViewById(R.id.state_switch);

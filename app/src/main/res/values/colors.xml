@@ -1,12 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--标题栏颜色-->
-    <color name="colorPrimary">#FF024548</color>
-    <!--状态栏颜色-->
-    <color name="colorPrimaryDark">#FF2D2D2D</color>
-    <color name="colorAccent">#FF8200FF</color>
-    
-    <color name="note_text_color">#aaaaaa</color>
+    <!-- ===== Material 3 语义色板 ===== -->
+    <color name="md_primary">#FF4A6BE8</color>
+    <color name="md_primary_dark">#FF3552C6</color>
+    <color name="md_primary_container">#FFE5EBFF</color>
+    <color name="md_on_primary">#FFFFFFFF</color>
+
+    <color name="md_surface">#FFF7F8FC</color>
+    <color name="md_surface_card">#FFFFFFFF</color>
+    <color name="md_on_surface">#FF1B1D23</color>
+    <color name="md_on_surface_variant">#FF6B7280</color>
+    <color name="md_outline">#FFE3E6EE</color>
+
+    <color name="md_success">#FF2FBF71</color>
+    <color name="md_success_container">#FFE3F7EC</color>
+    <color name="md_warning">#FFE9A23B</color>
+    <color name="md_warning_container">#FFFDF2E2</color>
+    <color name="md_error">#FFE5484D</color>
+    <color name="md_error_container">#FFFCE8E9</color>
+
+    <!-- 日志面板 -->
+    <color name="md_log_bg">#FF12141A</color>
+    <color name="md_log_text">#FFB9F5C9</color>
+    <color name="md_log_text_dim">#FF6E7A8A</color>
+
+    <!-- ===== 兼容旧引用 ===== -->
+    <color name="colorPrimary">@color/md_primary</color>
+    <color name="colorPrimaryDark">@color/md_primary_dark</color>
+    <color name="colorAccent">@color/md_primary</color>
+    <color name="note_text_color">#FF9AA3B2</color>
 
     <!-- QRCode scanner color begin -->
     <color name="viewfinder_mask">#60000000</color>

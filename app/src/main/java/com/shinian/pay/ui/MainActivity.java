@@ -98,9 +98,16 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         
         // 自动适配屏幕
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        // Android 13+ 通知权限（前台服务依赖，拒绝了服务会被限制）
+        requestNotificationPermissionIfNeeded();
+        // 统一界面样式（沉浸状态栏 + 隐藏标题栏）
+        UiKit.applyImmersive(this);
         setContentView(R.layout.activity_main);
 
         Log.d(TAG, "布局加载完成");
+
+        // 页面进入动效
+        UiKit.enterAnimation(findViewById(android.R.id.content));
 
 
         //查找组件
@@ -157,7 +164,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         if (logsStr.equals("")) {
             LogsTextView.setText("日志：null");
         } else {
-            LogsTextView.setText(logsStr);
+            LogsTextView.setText(prettyLogs(logsStr));
         }
 
 
@@ -192,6 +199,16 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
         //检测通知使用权是否启用
         if (!isNotificationListenersEnabled()) {
+            // 统一弹出「一键配置权限」面板（逐项直达设置页）
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (!isFinishing()) PermissionChecker.show(MainActivity.this, false);
+            }, 600);
+            // 小米/红米：敏感权限可能被 ROM 直接拦掉，先给一次明确引导
+            SharedPreferences pv = getSharedPreferences("items", MODE_PRIVATE);
+            if (isMiuiLike() && !pv.getBoolean("perm_guide_shown", false)) {
+                pv.edit().putBoolean("perm_guide_shown", true).apply();
+                showPermissionBlockGuide();
+            }
 
             //增加一层权限判断 以防部分云手机获取不到是否开启
             if (!isNLServiceEnabled()) {
@@ -223,14 +240,17 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
             toggleNotificationListenerService(this);
         }
 
-        //读入保存的配置数据并显示
+        //读入保存的配置数据并显示（v3.4：统一走 normalizeHost，杜绝 "通知地址：" 前缀污染）
         SharedPreferences read = getSharedPreferences("shinian", MODE_PRIVATE);
-        host = read.getString("host", "");
-        key = read.getString("key", "");
+        host = normalizeHost(read.getString("host", ""));
+        key = normalizeKey(read.getString("key", ""));
 
-        if (host != null && key != null && host != "" && key != "") {
-            txthost.setText(" 通知地址：" + host);
-            txtkey.setText(" 通讯密钥：" + key);
+        if (!TextUtils.isEmpty(host) && !TextUtils.isEmpty(key)) {
+            persistConfig(host, key);
+            txthost.setText(host);
+            txtkey.setText("通讯密钥：" + key);
+            // 启动独立心跳守护服务，避免进程被杀后心跳彻底中断
+            startHeartbeatService();
             isOk = true;
         }
 
@@ -356,14 +376,28 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
 
     //监听日志接收参数
-    public static Handler monitorLogHandler = new Handler() {
+    public static Handler monitorLogHandler = new Handler(Looper.getMainLooper()) {
         @Override
         public void handleMessage(Message msg) {
             if (LogsTextView != null) {
-                LogsTextView.setText(msg.getData().getString("logsStr"));
+                LogsTextView.setText(prettyLogs(msg.getData().getString("logsStr")));
             }
         }
     };
+
+    /**
+     * v3.4 日志美化：旧日志用 "\n" 当作换行（等宽 TextView 里 \r 会把同一行
+     * 的时间戳覆盖掉，看起来像日志"串行/丢失"），这里统一转成真换行。
+     */
+    public static String prettyLogs(String raw) {
+        if (raw == null) return "";
+        String s = raw.replace("\r\n", "\n").replace('\r', '\n');
+        // 合并连续空行
+        while (s.contains("\n\n")) {
+            s = s.replace("\n\n", "\n");
+        }
+        return s.trim();
+    }
 
     /**
      * 获取当前电量百分比
@@ -885,6 +919,23 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     }
 
     //菜单监听item
+    /** 一键配置：权限检查面板（供布局/菜单调用）。 */
+    public void openPermissionPanel(View v) {
+        PermissionChecker.show(this, true);
+    }
+
+    /** 主页设置入口（顶栏齿轮）——不依赖右上角溢出菜单。 */
+    public void openSettings(View v) {
+        try {
+            Intent set = new Intent();
+            set.setClass(MainActivity.this, SettingActivity.class);
+            startActivity(set);
+        } catch (Throwable t) {
+            Log.w(TAG, "打开设置失败：" + t.getMessage());
+            Toast.makeText(this, "打开设置失败", Toast.LENGTH_SHORT).show();
+        }
+    }
+
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
 
@@ -1290,18 +1341,70 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     /**************************************************************************/
     //后台管理
     public void admin_url(View v) {
-        String url = txthost.getText().toString();
-        if (url.equals("通知地址：请手动配置")) {
+        String url = normalizeHost(txthost.getText().toString());
+        if (TextUtils.isEmpty(url)) {
             Toast.makeText(this, "请先配置数据！", Toast.LENGTH_LONG).show();
-        } else {
-            String Url = url.substring(6);
-            Intent intent_d = new Intent();
-            intent_d.setAction("android.intent.action.VIEW");
-            Uri content_url = Uri.parse("http://" + Url);
-            intent_d.setData(content_url);
-            startActivity(intent_d);
+            return;
         }
+        try {
+            Intent intent_d = new Intent(Intent.ACTION_VIEW, Uri.parse("http://" + url));
+            startActivity(intent_d);
+        } catch (Exception e) {
+            Toast.makeText(this, "无法打开浏览器，请检查是否安装浏览器", Toast.LENGTH_LONG).show();
+        }
+    }
 
+    /**
+     * v3.4 统一清洗 host：
+     * 去掉 "通知地址：" 之类的 UI 前缀、协议头、路径与空白，只留 "域名或IP[:端口]"。
+     * 旧版本把带前缀的文本直接存进 SharedPreferences，导致心跳请求变成
+     * "http://通知地址：xxx/appHeart" → UnknownHostException("appheart")。
+     */
+    public static String normalizeHost(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim();
+        // 去掉常见中文/英文前缀（含全角冒号）
+        String[] prefixes = {"通知地址：", "通知地址:", "地址：", "地址:", "服务器地址：", "服务器地址:"};
+        for (String p : prefixes) {
+            if (s.startsWith(p)) {
+                s = s.substring(p.length()).trim();
+            }
+        }
+        // 去掉协议头
+        if (s.regionMatches(true, 0, "http://", 0, 7)) s = s.substring(7);
+        if (s.regionMatches(true, 0, "https://", 0, 8)) s = s.substring(8);
+        // 去掉路径
+        int slash = s.indexOf('/');
+        if (slash > 0) s = s.substring(0, slash);
+        // 去掉首尾空白与斜杠
+        s = s.trim();
+        while (s.startsWith("/")) s = s.substring(1);
+        while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        if (s.contains(" ")) s = s.replace(" ", "");
+        if (s.contains("请手动配置") || s.equalsIgnoreCase("null")) return "";
+        return s;
+    }
+
+    /** v3.4 清洗 key（去掉 "通讯密钥：" 前缀与空白） */
+    public static String normalizeKey(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim();
+        if (s.startsWith("通讯密钥：")) s = s.substring(5).trim();
+        if (s.startsWith("通讯密钥:")) s = s.substring(5).trim();
+        return s;
+    }
+
+    /**
+     * v3.4 写入配置的唯一入口：同时写入 "shinian"（后台服务读取）
+     * 和 "config"（部分历史版本读取），避免两套 key 不一致。
+     */
+    private void persistConfig(String h, String k) {
+        for (String sp : new String[]{"shinian", "config"}) {
+            SharedPreferences.Editor e = getSharedPreferences(sp, MODE_PRIVATE).edit();
+            e.putString("host", h);
+            e.putString("key", k);
+            e.apply();
+        }
     }
 
     //扫码配置
@@ -1363,18 +1466,14 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
             //检查电池白名单权限
             ignoreBatteryOptimization(this);
-            //将扫描出的信息显示出来
-            txthost.setText(" 通知地址：" + tmp[0]);
-            txtkey.setText(" 通讯密钥：" + tmp[1]);
-            host = tmp[0];
-            key = tmp[1];
-
-            SharedPreferences.Editor editor = getSharedPreferences("shinian", MODE_PRIVATE).edit();
-            editor.putString("host", host);
-            editor.putString("key", key);
-            editor.commit();
-
-
+            //将扫描出的信息显示出来（v3.4：清洗前缀 / 协议 / 首尾空白）
+            host = normalizeHost(tmp[0]);
+            key = normalizeKey(tmp[1]);
+            txthost.setText(host);
+            txtkey.setText("通讯密钥：" + key);
+            persistConfig(host, key);
+            startHeartbeatService();
+            isOk = true;
         }
     }
 
@@ -1439,17 +1538,14 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                 }
                 //检查电池白名单权限
                 ignoreBatteryOptimization(MainActivity.this);
-                //将配置的信息显示出来
-                txthost.setText(" 通知地址：" + tmp[0]);
-                txtkey.setText(" 通讯密钥：" + tmp[1]);
-                host = tmp[0];
-                key = tmp[1];
-
-                SharedPreferences.Editor editor = getSharedPreferences("shinian", MODE_PRIVATE).edit();
-                editor.putString("host", host);
-                editor.putString("key", key);
-                editor.commit();
-
+                //将配置的信息显示出来（v3.4：清洗前缀 / 协议 / 首尾空白）
+                host = normalizeHost(tmp[0]);
+                key = normalizeKey(tmp[1]);
+                txthost.setText(host);
+                txtkey.setText("通讯密钥：" + key);
+                persistConfig(host, key);
+                startHeartbeatService();
+                isOk = true;
             }
         });
         builder.show();
@@ -1489,14 +1585,14 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                     if (code == 1 && msg.equals("成功")) {
                         //发送心跳监听日志
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                            sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()) + "\r\r\r\r" + "心跳返回：" + msg);
+                            sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()) + "\n" + "心跳返回：" + msg);
                         }
                         //注意：响应内容在经过JSON和抛异常时需要使用新变量去接收信息进行Toast str
                         //Toast.makeText(MainActivity.this, "心跳返回：" + str, Toast.LENGTH_LONG).show();
                     } else {
 
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                            sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()) + "\r\r\r\r" + "心跳返回错误：" + msg);
+                            sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()) + "\n" + "心跳返回错误：" + msg);
                         }
                         //Toast.makeText(MainActivity.this, "心跳返回错误！", Toast.LENGTH_LONG).show();
                     }
@@ -1504,7 +1600,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                     String error = e.getMessage();
                     //发送监听日志
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                        sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()) + "\r\r\r\r" + "心跳错误：" + error);
+                        sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()) + "\n" + "心跳错误：" + error);
                     }
                 }
                 Looper.loop();
@@ -1597,6 +1693,20 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     }
 
     //清除所有日志
+    /** 启动独立心跳守护服务（STICKY + AlarmManager 自愈）。 */
+    private void startHeartbeatService() {
+        try {
+            Intent hb = new Intent(this, com.shinian.pay.service.HeartbeatService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(hb);
+            } else {
+                startService(hb);
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "启动心跳守护服务失败：" + t.getMessage());
+        }
+    }
+
     public void Logs(View v) {
         runOnUiThread(new Runnable() {
 
@@ -1716,28 +1826,48 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         return "";
     }
 
-    //判断读写权限
+    //判断读写权限（Android 10+ 分区存储下写相册无需全局存储权限）
     private boolean pdPermissions() {
-        boolean qx = false;
-        qx = ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
-        return qx;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return true;
+        }
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
 
-    //动态申请读写权限
+    //动态申请读写权限（按系统版本选择正确的权限，避免在新系统上申请已废弃权限被系统拒绝）
     private void requestMyPermissions() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            //没有授权，编写申请权限代码
-            ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 100);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 13+：读取相册用 READ_MEDIA_IMAGES
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_MEDIA_IMAGES}, 100);
+            } else {
+                Log.d(TAG, "requestMyPermissions: 有读取相册权限");
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // Android 10~12：分区存储，扫码选图无需额外权限
+            Log.d(TAG, "requestMyPermissions: 分区存储，无需申请存储权限");
         } else {
-            Log.d(TAG, "requestMyPermissions: 有写SD权限");
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 100);
+            } else {
+                Log.d(TAG, "requestMyPermissions: 有写SD权限");
+            }
         }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            //没有授权，编写申请权限代码
-            ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 100);
-        } else {
-            Log.d(TAG, "requestMyPermissions: 有写SD权限");
-        }
+    }
 
+    /**
+     * 请求通知权限（Android 13+ 必需，否则前台服务通知不显示、容易被系统回收）。
+     */
+    private void requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                try {
+                    ActivityCompat.requestPermissions(this,
+                            new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
     }
 
     //重启监听服务
@@ -1750,6 +1880,38 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
 
         //Toast.makeText(MainActivity.this, "监听服务启动中...", Toast.LENGTH_SHORT).show();
+    }
+
+    /** 是否为小米/红米设备（这类 ROM 会对未知来源 APK 拦截敏感权限）。 */
+    private boolean isMiuiLike() {
+        String m = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.toLowerCase();
+        return m.contains("xiaomi") || m.contains("redmi") || getMiuiVersion() != null;
+    }
+
+    /**
+     * 权限被系统拦截时的引导弹窗（小米/红米 "未知来源应用，系统已拒绝此应用获取敏感权限"）。
+     */
+    private void showPermissionBlockGuide() {
+        try {
+            AlertDialog.Builder b = new AlertDialog.Builder(this);
+            b.setTitle(R.string.permission_title);
+            b.setMessage(R.string.permission_mi_body);
+            b.setCancelable(false);
+            b.setPositiveButton(R.string.permission_goto_settings, (d, w) -> {
+                try {
+                    Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    i.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(i);
+                } catch (Exception ignored) {
+                    gotoNotificationAccessSetting();
+                }
+            });
+            b.setNeutralButton("通知使用权", (d, w) -> gotoNotificationAccessSetting());
+            b.setNegativeButton("稍后", null);
+            b.show();
+        } catch (Throwable t) {
+            Log.w(TAG, "权限引导弹窗失败：" + t.getMessage());
+        }
     }
 
     //是否获取通知监听权限
