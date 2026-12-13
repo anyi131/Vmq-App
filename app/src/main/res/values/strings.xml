@@ -59,7 +59,7 @@
     <string name="share_content">V免签监控端-个人免签收款方案项目下载：%1$s</string>
 
     <!-- ===== Material 3 UI 重构新增 ===== -->
-    <string name="header_subtitle">免 Root 收款监听助手 · v3.6</string>
+    <string name="header_subtitle">免 Root 收款监听助手 · v3.7</string>
     <string name="section_connection">连接配置</string>
     <string name="section_actions">快捷操作</string>
     <string name="log_clear">清空</string>
@@ -91,6 +91,7 @@
     <string name="perm_check">权限检查 ›</string>
     <string name="action_scan_desc">扫描后台二维码，一键完成配置</string>
     <string name="action_heartbeat_desc">测试与服务端的连通性</string>
+    <string name="action_settings">软件设置</string>
     <string name="permission_title">权限被系统拦截</string>
     <string name="permission_mi_body">小米/红米为「未知来源应用」加了权限管控，会导致通知监听、自启动等权限被系统拒绝。\n\n请按下面路径放行后重启本应用：\n1. 打开「手机管家」→「病毒扫描」，把本应用加入白名单\n2. 设置 → 应用设置 → 应用管理 → 本应用 → 权限 → 右上角「…」→ 选择「全部权限」允许\n3. 设置 → 应用设置 → 应用管理 → 本应用 → 其他权限 → 通知使用权 允许\n4. 设置 → 省电与电池 → 应用配置 → 本应用 → 无限制</string>
     <string name="permission_goto_settings">去设置</string>

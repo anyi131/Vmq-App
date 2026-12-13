@@ -4,36 +4,55 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.os.Build;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.widget.LinearLayout;
 
 /**
  * 沉浸式 + 安全区（status bar / navigation bar / 刘海 / 手势条）统一处理。
  * <p>
- * v3.6 修复：旧版 UiKit 只改了状态栏颜色，没有为内容让出安全区，
- * 导致页面顶到状态栏下面、按钮被状态栏图标压住。
+ * v3.7 重写要点（解决 v3.6 的「状态栏压顶」和「留白跟着滚」）：
  * <p>
- * 做法：
- * 1. 窗口设为 edge-to-edge（内容延伸到状态栏/导航栏之下，视觉更通透）
- * 2. 真正的内容容器加上 statusBar / navBar / displayCutout 的 padding
- * 3. 同时兼容 Android 5.0 ~ 15+ 的 API 差异
+ * 1. 不再给滚动容器加 padding。给 NestedScrollView 加 padding 时：
+ * clipToPadding=false → 内容画进 padding 区，等于留白没生效；
+ * clipToPadding=true → 留白跟着内容滚走。两种都不对。
+ * <p>
+ * 2. 正确做法是把原布局整体塞进一个竖直 LinearLayout 包裹层：
+ * <pre>
+ *   状态栏占位(spacer)
+ *   原布局(match_parent, weight=1)
+ *   导航栏占位(spacer)
+ * </pre>
+ * 系统栏区域由固定 spacer 占据，永远不会滚进内容区。
+ * <p>
+ * 3. 左右（横屏刘海）仍用 padding 加在原布局上，不影响垂直滚动。
+ * <p>
+ * 用法：setContentView 之后 {@code Insets.apply(this, findViewById(R.id.root_xxx))}。
  */
 public final class Insets {
 
     private Insets() {
     }
 
-    /** 顶部栏专用的状态栏高度（dp）。扫码页等需要手动布局时使用。 */
+    private static final int TAG_WRAPPER = 0x7f0fff01;
+
     public static int statusBarHeight(Activity activity) {
         if (activity == null) return 0;
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                android.graphics.Insets ins = activity.getWindow()
-                        .getDecorView().getRootWindowInsets()
-                        .getInsetsIgnoringVisibility(WindowInsets.Type.statusBars());
-                if (ins != null) return ins.top;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                WindowInsets wi = activity.getWindow().getDecorView().getRootWindowInsets();
+                if (wi != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        int top = wi.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top;
+                        if (top > 0) return top;
+                    } else {
+                        int top = wi.getSystemWindowInsetTop();
+                        if (top > 0) return top;
+                    }
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -45,20 +64,38 @@ public final class Insets {
         return 0;
     }
 
-    /**
-     * 只做窗口级沉浸设置（可在 setContentView 之前调用）。
-     * 不带 contentView，因此不会处理安全区内边距。
-     */
+    public static int navigationBarHeight(Activity activity) {
+        if (activity == null) return 0;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                WindowInsets wi = activity.getWindow().getDecorView().getRootWindowInsets();
+                if (wi != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        int b = wi.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
+                        if (b > 0) return b;
+                    } else {
+                        int b = wi.getSystemWindowInsetBottom();
+                        if (b > 0) return b;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            int id = activity.getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+            if (id > 0) return activity.getResources().getDimensionPixelSize(id);
+        } catch (Throwable ignored) {
+        }
+        return 0;
+    }
+
+    /** 只做窗口级沉浸设置（可在 setContentView 之前调用）。 */
     public static void applyWindow(Activity activity) {
         apply(activity, null);
     }
 
     /**
-     * 把窗口设为 edge-to-edge，并给 contentView 留出安全区内边距。
-     * <p>
-     * contentView 必须是根容器（LinearLayout / NestedScrollView / FrameLayout 均可），
-     * 我们会把安全区高度加到它原有的 padding 上，不会覆盖已设置的 padding。
-     * 传 null 时只处理窗口，不处理 padding。
+     * 把窗口设为 edge-to-edge，并把 contentView 的内容区与系统栏隔开。
      */
     public static void apply(final Activity activity, final View contentView) {
         if (activity == null) return;
@@ -66,14 +103,12 @@ public final class Insets {
         if (window == null) return;
 
         try {
-            // ---- 1. 让内容延伸到状态栏/导航栏之下 ----
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
-                        | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
-                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-                window.setStatusBarColor(Color.TRANSPARENT);
-                window.setNavigationBarColor(Color.TRANSPARENT);
-            }
+            // ---- 1. edge-to-edge ----
+            window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS
+                    | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.setStatusBarColor(Color.TRANSPARENT);
+            window.setNavigationBarColor(Color.TRANSPARENT);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 WindowManager.LayoutParams lp = window.getAttributes();
                 lp.layoutInDisplayCutoutMode =
@@ -84,22 +119,44 @@ public final class Insets {
                 window.setStatusBarContrastEnforced(false);
                 window.setNavigationBarContrastEnforced(false);
             }
-            // Android 15+ 强制 edge-to-edge，这里显式声明避免被系统二次改写
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 window.setDecorFitsSystemWindows(false);
             } else {
                 setLegacyFullscreenLayout(window);
             }
 
-            // ---- 2. 状态栏/导航栏图标颜色 ----
+            // ---- 2. 浅背景 → 深色状态栏图标 ----
             applyLightIcons(window, true);
 
-            // ---- 3. 给内容容器让出安全区 ----
+            // ---- 3. 系统栏留白 ----
             if (contentView == null) return;
-            final int basePaddingLeft = contentView.getPaddingLeft();
-            final int basePaddingTop = contentView.getPaddingTop();
-            final int basePaddingRight = contentView.getPaddingRight();
-            final int basePaddingBottom = contentView.getPaddingBottom();
+            final ViewGroup parent = (ViewGroup) contentView.getParent();
+            if (parent == null) return;
+
+            final int basePadLeft = contentView.getPaddingLeft();
+            final int basePadRight = contentView.getPaddingRight();
+
+            View cached = parent.getTag(TAG_WRAPPER) instanceof View ? (View) parent.getTag(TAG_WRAPPER) : null;
+            final SpacerWrap wrap;
+            if (cached instanceof SpacerWrap && cached.getParent() == parent) {
+                wrap = (SpacerWrap) cached;
+            } else {
+                int index = parent.indexOfChild(contentView);
+                ViewGroup.LayoutParams lp = contentView.getLayoutParams();
+                parent.removeView(contentView);
+                wrap = new SpacerWrap(activity);
+                wrap.addView(contentView, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+                parent.addView(wrap, index, lp == null
+                        ? new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT)
+                        : lp);
+                parent.setTag(TAG_WRAPPER, wrap);
+            }
+
+            // 先用当前可得的系统栏尺寸，等 insets 回调后精修
+            wrap.setSystemInsets(statusBarHeight(activity), navigationBarHeight(activity),
+                    basePadLeft, basePadRight);
 
             contentView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override
@@ -118,20 +175,77 @@ public final class Insets {
                         right = insets.getSystemWindowInsetRight();
                         bottom = insets.getSystemWindowInsetBottom();
                     }
-                    v.setPadding(basePaddingLeft + left,
-                            basePaddingTop + top,
-                            basePaddingRight + right,
-                            basePaddingBottom + bottom);
+                    if (top <= 0) top = statusBarHeight(activity);
+                    if (bottom <= 0) bottom = navigationBarHeight(activity);
+                    wrap.setSystemInsets(top, bottom, basePadLeft + left, basePadRight + right);
                     return insets;
                 }
             });
             contentView.requestApplyInsets();
         } catch (Throwable ignored) {
-            // 任何 ROM 兼容问题都不能让页面崩掉
+            // ROM 兼容问题不能让页面崩掉
         }
     }
 
-    /** Android 5.0~10 用旧的 systemUiVisibility 打开 edge-to-edge。 */
+    /**
+     * 竖直包裹层：顶部固定留白 + 内容(weight=1) + 底部固定留白。
+     * 系统栏留白永远不会滚进内容区。
+     */
+    private static final class SpacerWrap extends LinearLayout {
+        private final View topSpacer;
+        private final View bottomSpacer;
+        private View content;
+
+        SpacerWrap(Activity a) {
+            super(a);
+            setOrientation(VERTICAL);
+            topSpacer = new View(a);
+            bottomSpacer = new View(a);
+            super.addView(topSpacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+            super.addView(bottomSpacer, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        }
+
+        @Override
+        public void addView(View child, int index, ViewGroup.LayoutParams params) {
+            if (child == topSpacer || child == bottomSpacer) {
+                super.addView(child, index, params);
+                return;
+            }
+            if (params == null) {
+                params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+            } else if (params instanceof LinearLayout.LayoutParams) {
+                ((LinearLayout.LayoutParams) params).height = 0;
+                ((LinearLayout.LayoutParams) params).weight = 1f;
+            } else {
+                params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+            }
+            content = child;
+            // 内容永远夹在上下留白之间
+            super.addView(child, 1, params);
+        }
+
+        void setSystemInsets(int top, int bottom, int padLeft, int padRight) {
+            if (topSpacer.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams tp = (LinearLayout.LayoutParams) topSpacer.getLayoutParams();
+                if (tp.height != top) {
+                    tp.height = Math.max(top, 0);
+                    topSpacer.setLayoutParams(tp);
+                }
+            }
+            if (bottomSpacer.getLayoutParams() instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams bp = (LinearLayout.LayoutParams) bottomSpacer.getLayoutParams();
+                if (bp.height != bottom) {
+                    bp.height = Math.max(bottom, 0);
+                    bottomSpacer.setLayoutParams(bp);
+                }
+            }
+            if (content != null
+                    && (content.getPaddingLeft() != padLeft || content.getPaddingRight() != padRight)) {
+                content.setPadding(padLeft, content.getPaddingTop(), padRight, content.getPaddingBottom());
+            }
+        }
+    }
+
     private static void setLegacyFullscreenLayout(Window window) {
         View decor = window.getDecorView();
         int flags = decor.getSystemUiVisibility();
@@ -141,11 +255,6 @@ public final class Insets {
         decor.setSystemUiVisibility(flags);
     }
 
-    /**
-     * 浅色背景 → 深色图标；深色背景 → 浅色图标。
-     * Android 6.0+ 支持 LIGHT_STATUS_BAR，8.0+ 支持 LIGHT_NAVIGATION_BAR，
-     * Android 11+ 用 WindowInsetsController 更可靠。
-     */
     public static void applyLightIcons(Window window, boolean lightBackground) {
         if (window == null) return;
         View decor = window.getDecorView();

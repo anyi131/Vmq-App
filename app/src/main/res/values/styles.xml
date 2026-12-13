@@ -13,10 +13,10 @@
         <item name="colorOnSurfaceVariant">@color/md_on_surface_variant</item>
         <item name="colorOutline">@color/md_outline</item>
         <item name="android:colorBackground">@color/md_surface</item>
-        <item name="android:statusBarColor">@color/md_surface</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:navigationBarColor">@color/md_surface</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <!-- v3.7：系统栏全部交给 Insets 运行时控制（HyperOS/Android 15+ 下主题声明会与
+             WindowInsetsController 冲突，导致状态栏压顶） -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowBackground">@color/md_surface</item>
     </style>
 

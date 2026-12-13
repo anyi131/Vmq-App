@@ -396,7 +396,9 @@ public class PayNotificationListenerService extends NotificationListenerService 
         call.enqueue(new Callback() {
             @Override
             public void onFailure(Call call, IOException e) {
-                String error = e.getMessage();
+                // v3.7：ConnectException 等常常 message 为 null，日志里会变成 "null"，
+                // 用户看到一脸问号，这里统一用可读描述
+                String error = describeIoError(e);
                 Log.e(TAG, "appPush: 请求失败 - " + error);
                     
                 // 发送失败日志
@@ -412,30 +414,51 @@ public class PayNotificationListenerService extends NotificationListenerService 
             @Override
             public void onResponse(Call call, Response response) throws IOException {
                 try {
-                    String str = response.body().string();
-                    JSONObject result = new JSONObject(str);
-                    String msg = result.getString("msg");
-                        
-                    // 根据支付类型记录日志
-                    logPushResult(type, priceStr, msg, str, false);
-                        
-                    // 通知回调成功后，清除对应的通知消息（防止通知栏堆积）
-                    if ("成功".equals(msg)) {
-                        cancelNotification(type);
+                    if (response == null) {
+                        Log.w(TAG, "appPush: 响应为空，跳过");
+                        return;
                     }
-                        
+                    int httpCode = response.code();
+                    String str = response.body() == null ? "" : response.body().string();
+
+                    // v3.7：空响应体不再抛 JSONException。
+                    // 服务端对已处理过的重复推送、或 301 未跟随等情况会返回 0 字节，
+                    // 旧版直接 new JSONObject("") → "End of input at character 0 of"，
+                    // 日志里看起来像失败，实际上一笔已经入账了。
+                    if (str == null || str.trim().isEmpty()) {
+                        Log.d(TAG, "appPush: 服务端返回空响应(HTTP " + httpCode + ")，视为已处理");
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                            sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())
+                                    + "\n" + "通知回调：服务端无返回内容(HTTP " + httpCode + ")，无需补发");
+                        }
+                        cancelNotification(type);
+                        return;
+                    }
+
+                    JSONObject result = new JSONObject(str);
+                    String msg = result.optString("msg", "");
+                    int code = result.optInt("code", -1);
+
+                    logPushResult(type, priceStr, msg, str, false);
+
+                    // v3.7：以 code==1 为准，而不是只看 msg 文本
+                    if (code == 1) {
+                        cancelNotification(type);
+                    } else {
+                        Log.w(TAG, "appPush: 服务端未确认 - code:" + code + ", msg:" + msg);
+                        scheduleRetryCallback(type, price, priceStr);
+                    }
+
                 } catch (JSONException e) {
                     String error = e.getMessage();
                     Log.e(TAG, "appPush: JSON解析失败 - " + error);
-                        
-                    // 发送失败日志
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                        sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date()) 
+                        sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())
                                 + "\n" + "通知回调失败：" + error);
                     }
-                        
-                    // JSON解析失败后延迟 1 秒自动补回调
                     scheduleRetryCallback(type, price, priceStr);
+                } catch (Throwable t) {
+                    Log.e(TAG, "appPush: 回调处理异常", t);
                 }
             }
         });
@@ -503,57 +526,127 @@ public class PayNotificationListenerService extends NotificationListenerService 
         }
     }
         
+    /** 每次推送的重试计数：key = type + "|" + priceStr，防止无限重试。 */
+    private final java.util.Map<String, Integer> retryCounter = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int MAX_RETRY = 3;
+    private static final long RETRY_DELAY_MS = 1500L;
+
     /**
-     * 延迟重试回调（消除重复代码）
+     * 延迟重试回调。
+     * <p>
+     * v3.7 修复：
+     * 1. 网络请求挪到子线程 —— 旧版用 getHtml() 在 postDelayed 的 Runnable 里跑，
+     * 而该 Handler 绑的是主线程 Looper，等于在主线程做同步网络请求，会 ANR。
+     * 2. 加重试次数上限（MAX_RETRY），避免服务端异常时无限补发。
+     * 3. 空响应/非 JSON 响应不再当作异常抛出，直接判定为「已处理」。
      */
     private void scheduleRetryCallback(final int type, final double price, final String priceStr) {
+        final String retryKey = type + "|" + priceStr;
+        Integer n = retryCounter.get(retryKey);
+        final int attempt = (n == null ? 0 : n) + 1;
+
+        if (attempt > MAX_RETRY) {
+            retryCounter.remove(retryKey);
+            Log.w(TAG, "appPush: 补回调放弃，已达 " + MAX_RETRY + " 次 - " + retryKey);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())
+                        + "\n" + "补回调已尝试 " + MAX_RETRY + " 次仍未确认，请手动核对后台订单");
+            }
+            return;
+        }
+        retryCounter.put(retryKey, attempt);
+        Log.d(TAG, "appPush: 计划补回调 第 " + attempt + " 次 - " + retryKey);
+
         new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
             @Override
             public void run() {
-                try {
-                    String t = String.valueOf(new Date().getTime());
-                    String sign = md5(type + priceStr + t + key);
-                    String url = buildPushUrl(host, type, priceStr, t, sign);
-                        
-                    // 同步请求（在子线程中执行）
-                    String data = getHtml(url);
-                        
-                    // 解析响应
-                    JSONObject jsonObject = new JSONObject(data);
-                    int code = jsonObject.getInt("code");
-                    String message = jsonObject.getString("msg");
-                        
-                    if (code == 1 && "成功".equals(message)) {
-                        // 记录补回调日志
-                        logPushResult(type, priceStr, message, data, true);
-                            
-                        new Handler(Looper.getMainLooper()).post(new Runnable() {
-                            @Override
-                            public void run() {
-                                Toast.makeText(getApplicationContext(), 
-                                        "补通知回调成功：" + data, 
-                                        Toast.LENGTH_LONG).show();
-                            }
-                        });
-                    } else {
-                        Log.w(TAG, "appPush: 补回调失败 - code:" + code + ", msg:" + message);
+                // 真正联网放到后台线程，绝不占用主线程
+                new Thread(new Runnable() {
+                    @Override
+                    public void run() {
+                        doRetryOnce(type, price, priceStr, attempt, retryKey);
                     }
-                } catch (Exception e) {
-                    String error = e.getMessage();
-                    Log.e(TAG, "appPush: 补回调异常 - " + error);
-                        
-                    final String finalError = error;
-                    new Handler(Looper.getMainLooper()).post(new Runnable() {
-                        @Override
-                        public void run() {
-                            Toast.makeText(getApplication(), 
-                                    "自动补单回调失败！联系作者反馈\n错误详情：" + finalError, 
-                                    Toast.LENGTH_LONG).show();
-                        }
-                    });
-                }
+                }, "vmq-retry-" + attempt).start();
             }
-        }, 1000); // 延迟 1 秒重试
+        }, RETRY_DELAY_MS);
+    }
+
+    /** 单次补回调（在后台线程执行）。 */
+    private void doRetryOnce(final int type, final double price, final String priceStr,
+                            final int attempt, final String retryKey) {
+        String data = "";
+        try {
+            String t = String.valueOf(new Date().getTime());
+            String sign = md5(type + priceStr + t + key);
+            String url = buildPushUrl(host, type, priceStr, t, sign);
+
+            data = getHtml(url);
+
+            if (data == null || data.trim().isEmpty()) {
+                Log.d(TAG, "appPush: 补回调第 " + attempt + " 次返回空内容，视为已处理");
+                retryCounter.remove(retryKey);
+                return;
+            }
+
+            JSONObject jsonObject = new JSONObject(data);
+            int code = jsonObject.optInt("code", -1);
+            String message = jsonObject.optString("msg", "");
+
+            if (code == 1) {
+                logPushResult(type, priceStr, message, data, true);
+                retryCounter.remove(retryKey);
+                final String okData = data;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(getApplicationContext(),
+                                "补通知回调成功：" + okData,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+            } else {
+                Log.w(TAG, "appPush: 补回调未确认 - code:" + code + ", msg:" + message);
+                scheduleRetryCallback(type, price, priceStr);
+            }
+        } catch (JSONException e) {
+            Log.w(TAG, "appPush: 补回调返回非 JSON：" + safePrefix(data));
+            scheduleRetryCallback(type, price, priceStr);
+        } catch (Throwable e) {
+            String error = describeIoError(e);
+            Log.e(TAG, "appPush: 补回调异常 - " + error);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())
+                        + "\n" + "补回调第 " + attempt + " 次失败：" + error);
+            }
+            scheduleRetryCallback(type, price, priceStr);
+        }
+    }
+
+    /** 把网络异常翻译成一句人话（很多异常的 message 是 null）。 */
+    private String describeIoError(Throwable e) {
+        if (e == null) return "未知错误";
+        String msg = e.getMessage();
+        String name = e.getClass().getSimpleName();
+        if (e instanceof java.net.UnknownHostException) {
+            return "无法解析服务器地址（网络断开或地址填错）";
+        }
+        if (e instanceof java.net.SocketTimeoutException) {
+            return "连接服务器超时";
+        }
+        if (e instanceof java.net.ConnectException) {
+            return "连接被拒绝（服务器未响应）";
+        }
+        if (e instanceof javax.net.ssl.SSLException) {
+            return "HTTPS 握手失败";
+        }
+        return (msg == null || msg.trim().isEmpty()) ? name : (name + ": " + msg);
+    }
+
+    /** 日志里截断长文本，避免刷屏。 */
+    private String safePrefix(String s) {
+        if (s == null) return "null";
+        s = s.replace("\n", " ").trim();
+        return s.length() <= 80 ? s : s.substring(0, 80) + "…";
     }
 
     /**

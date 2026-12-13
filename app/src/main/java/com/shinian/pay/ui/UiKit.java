@@ -92,12 +92,13 @@ public final class UiKit {
     /** 页面进入动效：轻微上浮 + 淡入。 */
     public static void enterAnimation(View root) {
         if (root == null) return;
+        // v3.7：只做淡入，不做 translationY。
+        // 之前对根容器做 Y 位移，配合 Insets 包裹层会让页面在动画期间整体下移、
+        // 视觉上像「留白在滚动」，也容易和状态栏留白错位。
         root.setAlpha(0f);
-        root.setTranslationY(18f);
         root.animate()
                 .alpha(1f)
-                .translationY(0f)
-                .setDuration(220)
+                .setDuration(180)
                 .setInterpolator(new DecelerateInterpolator())
                 .start();
     }
