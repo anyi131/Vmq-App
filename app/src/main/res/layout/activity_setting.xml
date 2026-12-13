@@ -37,7 +37,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="@string/setting_title"
-                style="@style/Text.Vmq.Title"
+                style="@style/VmqTextTitle"
                 android:layout_marginStart="@dimen/space_s"/>
     </LinearLayout>
 
@@ -61,12 +61,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/section_version"
-                    style="@style/Text.Vmq.Section"
+                    style="@style/VmqTextSection"
                     android:layout_marginTop="@dimen/space_m"
                     android:layout_marginBottom="@dimen/space_s"/>
 
             <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
@@ -92,7 +92,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/setting_check_update"
-                                style="@style/Text.Vmq.Body"
+                                style="@style/VmqTextBody"
                                 android:textStyle="bold"/>
 
                         <TextView
@@ -100,7 +100,7 @@
                                 android:layout_height="wrap_content"
                                 android:id="@+id/version"
                                 android:text="@string/setting_current_version"
-                                style="@style/Text.Vmq.Caption"
+                                style="@style/VmqTextCaption"
                                 android:layout_marginTop="2dp"/>
                     </LinearLayout>
 
@@ -118,12 +118,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/section_feedback"
-                    style="@style/Text.Vmq.Section"
+                    style="@style/VmqTextSection"
                     android:layout_marginTop="@dimen/space_xl"
                     android:layout_marginBottom="@dimen/space_s"/>
 
             <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
@@ -149,14 +149,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/setting_feedback"
-                                style="@style/Text.Vmq.Body"
+                                style="@style/VmqTextBody"
                                 android:textStyle="bold"/>
 
                         <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/setting_feedback_desc"
-                                style="@style/Text.Vmq.Caption"
+                                style="@style/VmqTextCaption"
                                 android:layout_marginTop="2dp"/>
                     </LinearLayout>
 
@@ -174,12 +174,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/section_help"
-                    style="@style/Text.Vmq.Section"
+                    style="@style/VmqTextSection"
                     android:layout_marginTop="@dimen/space_xl"
                     android:layout_marginBottom="@dimen/space_s"/>
 
             <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
@@ -205,14 +205,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/setting_doc"
-                                style="@style/Text.Vmq.Body"
+                                style="@style/VmqTextBody"
                                 android:textStyle="bold"/>
 
                         <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/setting_doc_desc"
-                                style="@style/Text.Vmq.Caption"
+                                style="@style/VmqTextCaption"
                                 android:layout_marginTop="2dp"/>
                     </LinearLayout>
 
@@ -230,13 +230,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/section_service"
-                    style="@style/Text.Vmq.Section"
+                    style="@style/VmqTextSection"
                     android:textColor="@color/md_warning"
                     android:layout_marginTop="@dimen/space_xl"
                     android:layout_marginBottom="@dimen/space_s"/>
 
             <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
@@ -247,7 +247,7 @@
 
                     <!-- 电池白名单 -->
                     <LinearLayout
-                            style="@style/Widget.Vmq.SettingRow"
+                            style="@style/VmqSettingRow"
                             android:orientation="horizontal"
                             android:id="@+id/setservice1"
                             android:onClick="dc_qx"
@@ -263,13 +263,13 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/setting_battery_whitelist"
-                                    style="@style/Text.Vmq.Body"/>
+                                    style="@style/VmqTextBody"/>
 
                             <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/setting_battery_whitelist_desc"
-                                    style="@style/Text.Vmq.Caption"
+                                    style="@style/VmqTextCaption"
                                     android:layout_marginTop="2dp"/>
                         </LinearLayout>
 
@@ -289,7 +289,7 @@
 
                     <!-- 保活 -->
                     <LinearLayout
-                            style="@style/Widget.Vmq.SettingRow"
+                            style="@style/VmqSettingRow"
                             android:orientation="horizontal"
                             android:id="@+id/setservice"
                             android:onClick="service_start"
@@ -305,13 +305,13 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/setting_keepalive"
-                                    style="@style/Text.Vmq.Body"/>
+                                    style="@style/VmqTextBody"/>
 
                             <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/setting_keepalive_desc"
-                                    style="@style/Text.Vmq.Caption"
+                                    style="@style/VmqTextCaption"
                                     android:layout_marginTop="2dp"/>
                         </LinearLayout>
 
@@ -331,7 +331,7 @@
 
                     <!-- 屏幕常亮 -->
                     <LinearLayout
-                            style="@style/Widget.Vmq.SettingRow"
+                            style="@style/VmqSettingRow"
                             android:orientation="horizontal"
                             android:id="@+id/state_pm"
                             android:background="?attr/selectableItemBackground">
@@ -346,13 +346,13 @@
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/setting_always_on"
-                                    style="@style/Text.Vmq.Body"/>
+                                    style="@style/VmqTextBody"/>
 
                             <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/setting_always_on_desc"
-                                    style="@style/Text.Vmq.Caption"
+                                    style="@style/VmqTextCaption"
                                     android:layout_marginTop="2dp"/>
                         </LinearLayout>
 
@@ -371,12 +371,12 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/section_other"
-                    style="@style/Text.Vmq.Section"
+                    style="@style/VmqTextSection"
                     android:layout_marginTop="@dimen/space_xl"
                     android:layout_marginBottom="@dimen/space_s"/>
 
             <com.google.android.material.card.MaterialCardView
-                    style="@style/Widget.Vmq.Card"
+                    style="@style/VmqCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
 
@@ -402,14 +402,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/setting_about"
-                                style="@style/Text.Vmq.Body"
+                                style="@style/VmqTextBody"
                                 android:textStyle="bold"/>
 
                         <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/setting_about_desc"
-                                style="@style/Text.Vmq.Caption"
+                                style="@style/VmqTextCaption"
                                 android:layout_marginTop="2dp"/>
                     </LinearLayout>
 
