@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
+import android.widget.Toast;
 
 /**
  * 权限自助跳转：把「手动翻设置」变成「点一下直接到目标页」。
@@ -51,18 +52,30 @@ public final class PermissionHelper {
     /** 通知使用权（通知监听服务必需）。 */
     public static boolean openNotificationAccess(Activity a) {
         if (a == null) return false;
-        // 1. 标准 action
+        // 0. 优先用 resolveActivity 判断能否打开，避免 startActivity 抛异常被误判
+        Intent std = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+        if (a.getPackageManager().resolveActivity(std, 0) != null) {
+            try {
+                a.startActivity(std);
+                return true;
+            } catch (Throwable ignored) {
+            }
+        }
+        // 1. AOSP 具体 Activity
         try {
-            Intent i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+            ComponentName cn = new ComponentName("com.android.settings",
+                    "com.android.settings.Settings$NotificationAccessSettingsActivity");
+            Intent i = new Intent();
+            i.setComponent(cn);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             a.startActivity(i);
             return true;
         } catch (Throwable ignored) {
         }
-        // 2. AOSP 具体 Activity
+        // 2. Android 13+ 统一的通知使用权（部分 ROM 只认这个）
         try {
             ComponentName cn = new ComponentName("com.android.settings",
-                    "com.android.settings.Settings$NotificationAccessSettingsActivity");
+                    "com.android.settings.notification.NotificationAccessSettings");
             Intent i = new Intent();
             i.setComponent(cn);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -76,12 +89,14 @@ public final class PermissionHelper {
                     "com.miui.permcenter.permissions.AppPermissionsTabActivity");
             Intent i = new Intent();
             i.setComponent(cn);
-            i.putExtra("extra_pkgname", a.getPackageName());
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             a.startActivity(i);
             return true;
         } catch (Throwable ignored) {
         }
-        // 4. 兜底
+        // 4. 兜底：跳到应用详情页，提示用户手动找「通知使用权」
+        Toast.makeText(a, "请到「设置 → 应用 → 特殊权限 → 通知使用权」中开启本应用",
+                Toast.LENGTH_LONG).show();
         return openAppDetail(a);
     }
 

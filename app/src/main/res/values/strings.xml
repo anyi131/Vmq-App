@@ -19,7 +19,8 @@
     <string name="pz">手动配置</string>
     <string name="xt">检测心跳</string>
     <string name="jt">检测监听</string>
-    <string name="ht_state">监控日志(删除)：</string>
+    <string name="ht_state">监控日志</string>
+    <string name="log_copy">复制</string>
     <string name="dl"></string>
     <string name="bq">Copyright © 2022 decade · 版权所有</string>
     <string name="fk">反馈QQ群</string>
@@ -58,10 +59,10 @@
     <string name="share_content">V免签监控端-个人免签收款方案项目下载：%1$s</string>
 
     <!-- ===== Material 3 UI 重构新增 ===== -->
-    <string name="header_subtitle">免 Root 收款监听助手 · v3.4</string>
+    <string name="header_subtitle">免 Root 收款监听助手 · v3.5</string>
     <string name="section_connection">连接配置</string>
     <string name="section_actions">快捷操作</string>
-    <string name="log_clear">清空日志</string>
+    <string name="log_clear">清空</string>
     <string name="back">返回</string>
 
     <string name="setting_title">软件设置</string>

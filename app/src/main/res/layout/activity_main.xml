@@ -387,18 +387,47 @@
                     android:layout_weight="1"
                     android:text="@string/ht_state"
                     style="@style/VmqTextSection"
-                    android:onClick="Logs"
                     android:maxLines="1"
                     android:ellipsize="end"/>
 
+            <!-- 长按日志也能复制，这里给一个明确可见的按钮 -->
             <TextView
+                    android:id="@+id/btn_log_copy"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/log_clear"
+                    android:minHeight="32dp"
+                    android:gravity="center_vertical"
+                    android:text="@string/log_copy"
                     style="@style/VmqTextCaption"
                     android:textColor="@color/md_primary"
+                    android:textStyle="bold"
+                    android:background="?attr/selectableItemBackground"
+                    android:onClick="copyLogs"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="@dimen/space_s"
+                    android:paddingEnd="@dimen/space_s"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingBottom="@dimen/space_xs"/>
+
+            <TextView
+                    android:id="@+id/btn_log_clear"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="32dp"
+                    android:gravity="center_vertical"
+                    android:text="@string/log_clear"
+                    style="@style/VmqTextCaption"
+                    android:textColor="@color/md_on_surface_variant"
+                    android:background="?attr/selectableItemBackground"
                     android:onClick="Logs"
-                    android:padding="@dimen/space_xs"/>
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingStart="@dimen/space_s"
+                    android:paddingEnd="@dimen/space_s"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingBottom="@dimen/space_xs"
+                    android:layout_marginStart="@dimen/space_xs"/>
         </LinearLayout>
 
         <LinearLayout
@@ -408,21 +437,29 @@
                 android:orientation="vertical"
                 android:background="@drawable/bg_log_panel"
                 android:padding="@dimen/space_m"
-                android:minHeight="220dp">
+                android:minHeight="260dp">
 
-            <TextView
-                    android:id="@+id/state_logs"
+            <ScrollView
+                    android:id="@+id/logs_scroll"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="204dp"
-                    android:textIsSelectable="true"
-                    android:textColor="@color/md_log_text"
-                    android:scrollbars="vertical"
-                    android:fontFamily="monospace"
-                    android:textSize="@dimen/text_log"
-                    android:lineSpacingExtra="3dp"
-                    android:gravity="top"
-                    android:text="日志：null"/>
+                    android:layout_height="260dp"
+                    android:fillViewport="true"
+                    android:scrollbars="vertical">
+
+                <TextView
+                        android:id="@+id/state_logs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="232dp"
+                        android:textIsSelectable="true"
+                        android:longClickable="true"
+                        android:textColor="@color/md_log_text"
+                        android:fontFamily="monospace"
+                        android:textSize="@dimen/text_log"
+                        android:lineSpacingExtra="3dp"
+                        android:gravity="top"
+                        android:text="日志：null"/>
+            </ScrollView>
         </LinearLayout>
 
         <!-- ================= 页脚 ================= -->

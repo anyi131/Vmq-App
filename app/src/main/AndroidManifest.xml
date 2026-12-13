@@ -21,6 +21,15 @@
     <!-- 防止手机休眠 -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
 
+    <!-- 开机自启动 / 定时心跳（AlarmManager + 开机广播） -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"
+            android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <!-- 网络状态检测（心跳失败时区分「没网」还是「服务端异常」） -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+
     <!-- 存储：仅 Android 9 及以下需要；10+ 用 MediaStore + 分区存储，声明反而会触发权限审查 -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
             android:maxSdkVersion="28"/>
@@ -40,9 +49,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
 
     <!-- 注意：Account/SyncAdapter 相关权限已移除（Android 14+ 会因此类权限弹「敏感权限」拦截） -->
-
-    <!-- JobScheduler 所需权限 -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 
     <!-- 声明相机硬件特性 -->
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
@@ -215,6 +221,20 @@
                 android:syncable="true"/>
 
 
+
+        <!-- v3.5：开机后自动恢复正常心跳（此前重启后闹钟全部失效，心跳彻底断掉） -->
+        <receiver
+                android:name=".receiver.BootReceiver"
+                android:enabled="true"
+                android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

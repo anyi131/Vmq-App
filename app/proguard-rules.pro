@@ -23,3 +23,6 @@
 -keep interface okhttp3.** { *; }
 -keep class okio.** { *; }
 -keep interface okio.** { *; }
+
+# v3.4: 开启混淆日志映射，便于核对修复是否入包
+-keepattributes SourceFile,LineNumberTable

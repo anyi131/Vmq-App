@@ -18,6 +18,7 @@ import android.view.*;
 import android.view.View.OnLongClickListener;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
@@ -67,6 +68,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     private static String key;
     public static TextView LogsTextView;
     private static LinearLayout logs_linear_layout;
+    private static ScrollView logs_scroll;
     private int id = 0;
     //定义 Bitmap变量
     private Bitmap bitmap_image;
@@ -115,6 +117,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         txtkey = findViewById(R.id.txt_key);
         LogsTextView = findViewById(R.id.state_logs);
         logs_linear_layout = findViewById(R.id.logs_linear_layout);
+        logs_scroll = findViewById(R.id.logs_scroll);
         LogsTextView.setOnLongClickListener(this);//长按
         sj_dl = findViewById(R.id.sj_dl);
 
@@ -199,10 +202,8 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
         //检测通知使用权是否启用
         if (!isNotificationListenersEnabled()) {
-            // 统一弹出「一键配置权限」面板（逐项直达设置页）
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                if (!isFinishing()) PermissionChecker.show(MainActivity.this, false);
-            }, 600);
+            // 启动时如果没有通知使用权，先弹一个明确的「去授权」提示，
+            // 用户点后再进权限面板（v3.5：不再与权限面板同时弹出互相覆盖）
             // 小米/红米：敏感权限可能被 ROM 直接拦掉，先给一次明确引导
             SharedPreferences pv = getSharedPreferences("items", MODE_PRIVATE);
             if (isMiuiLike() && !pv.getBoolean("perm_guide_shown", false)) {
@@ -227,10 +228,10 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                         gotoNotificationAccessSetting();
                     }
                 });
-                qx.setNeutralButton("暂不授权", new DialogInterface.OnClickListener() {
+                qx.setNeutralButton("查看全部权限", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        Toast.makeText(getApplication(), "请给予监听权限！否则无法正常运行", Toast.LENGTH_LONG).show();
+                        PermissionChecker.show(MainActivity.this, true);
                     }
                 });
                 qx.show();//显示
@@ -238,6 +239,13 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         } else {
             //重启监听服务
             toggleNotificationListenerService(this);
+            // v3.5：通知使用权已开启，但其它权限（电池白名单/通知显示）可能还缺，
+            // 首次进入时补一次检查，全部通过则不打扰用户
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    PermissionChecker.show(MainActivity.this, false);
+                }
+            }, 800);
         }
 
         //读入保存的配置数据并显示（v3.4：统一走 normalizeHost，杜绝 "通知地址：" 前缀污染）
@@ -381,9 +389,25 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         public void handleMessage(Message msg) {
             if (LogsTextView != null) {
                 LogsTextView.setText(prettyLogs(msg.getData().getString("logsStr")));
+                scrollLogsToBottom();
             }
         }
     };
+
+    /** v3.5：新日志到达时自动滚到底部，避免用户看到的永远是旧内容。 */
+    public static void scrollLogsToBottom() {
+        try {
+            if (logs_scroll != null) {
+                logs_scroll.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        logs_scroll.fullScroll(View.FOCUS_DOWN);
+                    }
+                });
+            }
+        } catch (Throwable ignored) {
+        }
+    }
 
     /**
      * v3.4 日志美化：旧日志用 "\n" 当作换行（等宽 TextView 里 \r 会把同一行
@@ -1410,20 +1434,32 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     //扫码配置
     public void startQrCode(View v) {
         // 申请相机权限
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             // 申请权限
             ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.CAMERA}, AppConstants.REQ_PERM_CAMERA);
             return;
         }
-        // 申请文件读写权限（部分朋友遇到相册选图需要读写权限的情况，这里一并写一下）
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-            // 申请权限
-            ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, AppConstants.REQ_PERM_EXTERNAL_STORAGE);
+        // 相册读取权限：Android 10+ 分区存储 / Photo Picker 下不需要，只有旧系统才申请
+        // （v3.4 之前无条件申请 READ_EXTERNAL_STORAGE，在新系统上会被直接拒绝并卡住扫码流程）
+        if (!hasMediaReadPermission()) {
+            requestMyPermissions();
             return;
         }
         // 二维码扫码
         Intent intent = new Intent(MainActivity.this, CaptureActivity.class);
         startActivityForResult(intent, AppConstants.REQ_QR_CODE);
+    }
+
+    /** 当前系统是否已具备「从相册选二维码」的能力（含无需权限的情况）。 */
+    private boolean hasMediaReadPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // 分区存储 + Photo Picker，选图无需存储权限
+            return true;
+        }
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
 
     /**
@@ -1792,13 +1828,40 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         int viewId = v.getId();
 
         if (viewId == R.id.state_logs) {
-            String data = LogsTextView.getText().toString();
-            copyStr(data);
-            Toast.makeText(getApplication(), "Log日志已复制到剪贴板！", Toast.LENGTH_LONG).show();
+            doCopyLogs(true);
         }
 
         //当返回true时，将不会产生连带触发，如点击事件
         return true;
+    }
+
+    /** 日志区「复制」按钮入口（长按日志区也可触发）。 */
+    public void copyLogs(View v) {
+        doCopyLogs(false);
+    }
+
+    /**
+     * 复制日志到剪贴板。
+     *
+     * @param silent 长按触发时提示更克制
+     */
+    private void doCopyLogs(boolean silent) {
+        if (LogsTextView == null) return;
+        String data = LogsTextView.getText().toString();
+        if (data == null) data = "";
+        data = data.trim();
+        if (data.isEmpty() || data.equals("日志：null") || data.equals("日志：")) {
+            Toast.makeText(getApplication(), "暂无日志可复制", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        boolean ok = copyStr(data);
+        if (ok) {
+            Toast.makeText(getApplication(),
+                    silent ? "Log日志已复制到剪贴板！" : "已复制 " + data.length() + " 字符的日志到剪贴板",
+                    Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(getApplication(), "复制失败，请长按日志手动选择", Toast.LENGTH_LONG).show();
+        }
     }
 
 
@@ -1989,13 +2052,29 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                 }
                 break;
             case AppConstants.REQ_PERM_EXTERNAL_STORAGE:
-                // 文件读写权限申请
+                // 文件读写权限申请（仅旧系统会走到这里）
                 if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     // 获得授权
                     startQrCode(null);
                 } else {
-                    // 被禁止授权
-                    Toast.makeText(MainActivity.this, "请至权限中心打开本应用的文件读写权限", Toast.LENGTH_LONG).show();
+                    // 旧系统上拒绝存储权限也不该卡死扫码，相机功能仍可用
+                    Toast.makeText(MainActivity.this, "未授权相册读取，将无法从相册选图；摄像头扫码仍可使用", Toast.LENGTH_LONG).show();
+                    Intent intent = new Intent(MainActivity.this, CaptureActivity.class);
+                    startActivityForResult(intent, AppConstants.REQ_QR_CODE);
+                }
+                break;
+            case PermissionChecker.REQ_CAMERA:
+                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    PermissionHelper.openAppDetail(MainActivity.this);
+                } else {
+                    PermissionHelper.openAppDetail(MainActivity.this);
+                    Toast.makeText(MainActivity.this, "相机权限被拒绝，请到「权限 → 相机」中手动开启", Toast.LENGTH_LONG).show();
+                }
+                break;
+            case 100:
+                // 相册读取权限（Android 13+ READ_MEDIA_IMAGES）
+                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    Toast.makeText(MainActivity.this, "相册读取权限已授权", Toast.LENGTH_SHORT).show();
                 }
                 break;
         }
