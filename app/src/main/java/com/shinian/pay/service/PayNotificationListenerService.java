@@ -596,7 +596,8 @@ public class PayNotificationListenerService extends NotificationListenerService 
                 logPushResult(type, priceStr, message, data, true);
                 retryCounter.remove(retryKey);
                 final String okData = data;
-                runOnUiThread(new Runnable() {
+                // Service 没有 runOnUiThread，用主线程 Handler 回到 UI
+                new Handler(Looper.getMainLooper()).post(new Runnable() {
                     @Override
                     public void run() {
                         Toast.makeText(getApplicationContext(),
