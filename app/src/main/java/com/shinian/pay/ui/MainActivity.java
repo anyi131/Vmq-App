@@ -2042,13 +2042,14 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         switch (requestCode) {
             case AppConstants.REQ_PERM_CAMERA:
-                // 摄像头权限申请
+                // 摄像头权限申请（startQrCode 与权限面板共用这个请求码）
                 if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    // 获得授权
+                    // 获得授权：继续扫码流程（已经具备相机权限，不会再次申请）
                     startQrCode(null);
                 } else {
-                    // 被禁止授权
-                    Toast.makeText(MainActivity.this, "请至权限中心打开本应用的相机访问权限", Toast.LENGTH_LONG).show();
+                    // 被拒绝：给出可点击的兜底路径，而不是一句无处可去的提示
+                    Toast.makeText(MainActivity.this, "相机权限被拒绝，正在打开应用详情页，\n请到「权限 → 相机」中手动允许", Toast.LENGTH_LONG).show();
+                    PermissionHelper.openAppDetail(MainActivity.this);
                 }
                 break;
             case AppConstants.REQ_PERM_EXTERNAL_STORAGE:
@@ -2063,15 +2064,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
                     startActivityForResult(intent, AppConstants.REQ_QR_CODE);
                 }
                 break;
-            case PermissionChecker.REQ_CAMERA:
-                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    PermissionHelper.openAppDetail(MainActivity.this);
-                } else {
-                    PermissionHelper.openAppDetail(MainActivity.this);
-                    Toast.makeText(MainActivity.this, "相机权限被拒绝，请到「权限 → 相机」中手动开启", Toast.LENGTH_LONG).show();
-                }
-                break;
-            case 100:
+            case PermissionChecker.REQ_MEDIA:
                 // 相册读取权限（Android 13+ READ_MEDIA_IMAGES）
                 if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     Toast.makeText(MainActivity.this, "相册读取权限已授权", Toast.LENGTH_SHORT).show();

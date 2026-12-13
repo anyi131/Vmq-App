@@ -13,7 +13,6 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -38,8 +37,8 @@ public final class PermissionChecker {
     private PermissionChecker() {
     }
 
-    /** 相机运行时权限请求码（与 MainActivity 保持一致，避免冲突）。 */
-    public static final int REQ_CAMERA = 11003;
+    /** 相册读取运行时权限请求码（与 MainActivity 保持一致，避免冲突）。 */
+    public static final int REQ_MEDIA = 11005;
 
     private static final int INDEX_NOTIF_ACCESS = 0;
     private static final int INDEX_NOTIF_SHOW = 1;
@@ -280,7 +279,8 @@ public final class PermissionChecker {
     public static void requestCamera(Activity activity) {
         try {
             ActivityCompat.requestPermissions(activity,
-                    new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+                    new String[]{Manifest.permission.CAMERA},
+                    com.shinian.pay.manager.AppConstants.REQ_PERM_CAMERA);
         } catch (Throwable t) {
             PermissionHelper.openAppDetail(activity);
         }
@@ -291,13 +291,13 @@ public final class PermissionChecker {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 ActivityCompat.requestPermissions(activity,
-                        new String[]{Manifest.permission.READ_MEDIA_IMAGES}, 100);
+                        new String[]{Manifest.permission.READ_MEDIA_IMAGES}, REQ_MEDIA);
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 Toast.makeText(activity, "当前系统可直接从相册选取，无需额外授权",
                         Toast.LENGTH_SHORT).show();
             } else {
                 ActivityCompat.requestPermissions(activity,
-                        new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 100);
+                        new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_MEDIA);
             }
         } catch (Throwable t) {
             PermissionHelper.openAppDetail(activity);
