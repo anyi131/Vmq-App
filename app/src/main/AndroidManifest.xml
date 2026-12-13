@@ -21,11 +21,13 @@
     <!-- 防止手机休眠 -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
 
-    <!-- 修改或删除 SD 卡中的内容 -->
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
-
-    <!-- 读取存储卡中的内容 -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <!-- 存储：仅 Android 9 及以下需要；10+ 用 MediaStore + 分区存储，声明反而会触发权限审查 -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+            android:maxSdkVersion="28"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+            android:maxSdkVersion="32"/>
+    <!-- Android 13+ 读取相册图片（扫码选图用） -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
 
     <!-- 拍摄照片和录制视频 -->
     <uses-permission android:name="android.permission.CAMERA"/>
@@ -33,15 +35,11 @@
     <!-- 运行前台服务 -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
 
-    <!-- 前台服务数据同步权限 -->
+    <!-- 前台服务：Android 14+ 需声明具体类型；dataSync 在 15 起受限，改用 specialUse -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
 
-    <!-- Account Sync 所需权限 -->
-    <uses-permission android:name="android.permission.READ_SYNC_SETTINGS"/>
-    <uses-permission android:name="android.permission.WRITE_SYNC_SETTINGS"/>
-    <uses-permission android:name="android.permission.AUTHENTICATE_ACCOUNTS"/>
-    <uses-permission android:name="android.permission.GET_ACCOUNTS"/>
-    <uses-permission android:name="android.permission.WRITE_SYNC_ADAPTER"/>
+    <!-- 注意：Account/SyncAdapter 相关权限已移除（Android 14+ 会因此类权限弹「敏感权限」拦截） -->
 
     <!-- JobScheduler 所需权限 -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -67,8 +65,12 @@
             android:supportsRtl="true"
             android:theme="@style/AppTheme">
 
-        <activity android:name=".ui.MainActivity"
-                  android:exported="true">
+        <activity
+                android:name=".ui.MainActivity"
+                android:exported="true"
+                android:launchMode="singleTask"
+                android:configChanges="keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+                android:windowSoftInputMode="adjustResize">
 
             <intent-filter>
 
@@ -135,8 +137,12 @@
         <service
                 android:name=".service.ForeService"
                 android:enabled="true"
-                android:exported="true"
-                android:foregroundServiceType="dataSync"/>
+                android:exported="false"
+                android:foregroundServiceType="specialUse">
+            <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="payment notification monitoring for real-time transaction verification"/>
+        </service>
 
         <!-- 独立心跳守护服务：进程被杀后靠 START_STICKY + AlarmManager 自愈 -->
         <service
@@ -147,21 +153,21 @@
         <service
                 android:name=".service.DaemonService"
                 android:enabled="true"
-                android:exported="true"
+                android:exported="false"
                 android:process=":daemon_service"
                 android:foregroundServiceType="dataSync"/>
 
         <service
                 android:name=".service.CancelNoticeService"
                 android:enabled="true"
-                android:exported="true"
+                android:exported="false"
                 android:process=":service"
                 android:foregroundServiceType="dataSync"/>
 
         <service
                 android:name=".service.PlayerMusicService"
                 android:enabled="true"
-                android:exported="true"
+                android:exported="false"
                 android:process=":music_service"/>
 
         <service
@@ -172,14 +178,14 @@
         <service
                 android:name=".service.NativeDaemonService"
                 android:enabled="true"
-                android:exported="true"
+                android:exported="false"
                 android:process=":native_daemon"/>
 
         <!-- 同步适配器服务 -->
         <service
                 android:name=".service.SyncAdapterService"
                 android:enabled="true"
-                android:exported="true"
+                android:exported="false"
                 android:process=":sync_adapter">
             <intent-filter>
                 <action android:name="android.content.SyncAdapter"/>
