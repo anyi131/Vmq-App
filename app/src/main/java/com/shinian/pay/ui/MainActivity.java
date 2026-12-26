@@ -1815,15 +1815,10 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     }
 
     //清除所有日志
-    /** 启动独立心跳守护服务（STICKY + AlarmManager 自愈）。 */
+    /** 启动独立心跳守护服务（STICKY + AlarmManager 自愈）。v3.11：统一走安全入口。 */
     private void startHeartbeatService() {
         try {
-            Intent hb = new Intent(this, com.shinian.pay.service.HeartbeatService.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(hb);
-            } else {
-                startService(hb);
-            }
+            com.shinian.pay.service.HeartbeatService.start(this);
         } catch (Throwable t) {
             Log.w(TAG, "启动心跳守护服务失败：" + t.getMessage());
         }

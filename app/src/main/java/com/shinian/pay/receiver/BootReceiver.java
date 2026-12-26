@@ -31,19 +31,14 @@ public class BootReceiver extends BroadcastReceiver {
         Log.d(TAG, "onReceive: " + action);
 
         try {
-            Intent svc = new Intent(context, HeartbeatService.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(svc);
-            } else {
-                context.startService(svc);
-            }
+            // v3.11：统一走 HeartbeatService.start() —— 它内部 startForegroundService，
+            // 而 HeartbeatService.onStartCommand 第一句就是 startForeground()（形成闭环）。
+            // 旧版无条件 startForegroundService，而当时的实现没有保证 5 秒内
+            // startForeground() → ForegroundServiceDidNotStartInTimeException 直接杀进程
+            // （开机/闹钟唤醒后，用户一打开就「无响应」）。
+            HeartbeatService.start(context);
         } catch (Throwable t) {
-            // Android 12+ 后台启动前台服务受限，退化为普通 startService，由服务自身降级
-            Log.w(TAG, "startForegroundService fail: " + t);
-            try {
-                context.startService(new Intent(context, HeartbeatService.class));
-            } catch (Throwable ignored) {
-            }
+            Log.w(TAG, "start HeartbeatService fail: " + t);
         }
 
         // 顺手补一次 AlarmManager 待唤醒闹钟（进程重建后 PendingIntent 可能已丢失）

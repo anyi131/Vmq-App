@@ -40,8 +40,7 @@ public class ForeService extends Service {
         setNotification();
         // 顺带拉起独立心跳守护服务，形成双保险
         try {
-            Intent hb = new Intent(this, HeartbeatService.class);
-            startService(hb);
+            HeartbeatService.start(this);
         } catch (Throwable t) {
             Log.w(TAG, "启动心跳守护服务失败：" + t.getMessage());
         }
@@ -58,40 +57,44 @@ public class ForeService extends Service {
 
     /**
      * 设置前台服务通知
+     * <p>
+     * v3.11：方法内所有失败路径都必须「至少调用一次 startForeground」——
+     * 这个 Service 一般由 {@code startForegroundService()} 拉起，系统欠着一条
+     * 「5 秒内必须 startForeground」的账。旧版在 notificationManager == null 时
+     * 直接 return（连降级都不走），或者两层 catch 都失败时什么都不做，
+     * 系统就会抛 ForegroundServiceDidNotStartInTimeException 杀进程（= 用户看到的「无响应」）。
+     * 所以这里改成：兜底通知（纯 Notification()，无需渠道），确保一定会调一次。
      */
     public void setNotification() {
         Log.d(TAG, "设置前台通知");
 
+        boolean started = false;
         try {
             NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (notificationManager == null) {
                 Log.e(TAG, "通知管理器不可用");
-                return;
-            }
-
-            // 创建通知渠道（Android O 及以上）
-            createNotificationChannel(notificationManager);
-
-            // 构建通知
-            Notification notification = buildNotification();
-
-            // 启动前台服务，指定前台服务类型
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                // Android 14+：specialUse，避免 dataSync 类服务被系统限制时长
-                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-                Log.d(TAG, "使用 Android 14+ specialUse 方式启动前台服务");
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                // Android 12~13 需要指定前台服务类型
-                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-                Log.d(TAG, "使用 Android 12+ 方式启动前台服务");
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                // Android 8.0+
-                startForeground(NOTIFICATION_ID, notification);
-                Log.d(TAG, "使用 Android 8.0+ 方式启动前台服务");
             } else {
-                // Android 7.x 及以下
-                startForeground(NOTIFICATION_ID, notification);
-                Log.d(TAG, "使用旧版本方式启动前台服务");
+                // 创建通知渠道（Android O 及以上）
+                createNotificationChannel(notificationManager);
+
+                // 构建通知
+                Notification notification = buildNotification();
+
+                // 启动前台服务，指定前台服务类型
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    // Android 14+：specialUse，避免 dataSync 类服务被系统限制时长
+                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                    Log.d(TAG, "使用 Android 14+ specialUse 方式启动前台服务");
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    // Android 12~13 需要指定前台服务类型
+                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+                    Log.d(TAG, "使用 Android 12+ 方式启动前台服务");
+                } else {
+                    // Android 8.0+ / 7.x 及以下
+                    startForeground(NOTIFICATION_ID, notification);
+                    Log.d(TAG, "使用旧版本方式启动前台服务");
+                }
+                started = true;
             }
         } catch (Exception e) {
             Log.e(TAG, "启动前台服务失败：" + e.getMessage(), e);
@@ -100,8 +103,24 @@ public class ForeService extends Service {
                 Notification notification = buildNotification();
                 startForeground(NOTIFICATION_ID, notification);
                 Log.d(TAG, "使用降级方案启动前台服务成功");
+                started = true;
             } catch (Exception e2) {
                 Log.e(TAG, "降级方案也失败了：" + e2.getMessage(), e2);
+            }
+        }
+        if (!started) {
+            // 最后兜底：哪怕通知内容不好看，也必须把 startForeground 兑现掉，
+            // 否则系统一定会在 5 秒后抛 ForegroundServiceDidNotStartInTimeException。
+            try {
+                Notification fallback = new Notification();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    startForeground(NOTIFICATION_ID, fallback, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+                } else {
+                    startForeground(NOTIFICATION_ID, fallback);
+                }
+                Log.w(TAG, "使用兜底空通知完成 startForeground");
+            } catch (Throwable t3) {
+                Log.e(TAG, "兜底 startForeground 仍失败：" + t3.getMessage(), t3);
             }
         }
     }
@@ -184,40 +203,78 @@ public class ForeService extends Service {
 
     /**
      * 供其它服务复用的前台通知（避免重复实现渠道与 PendingIntent 逻辑）。
+     * <p>
+     * ⚠️ v3.11 修复：旧版这个方法整个包在 {@code catch (Throwable ignored)} 里，
+     * 而且只有在 {@code context instanceof Service} 时才调用 {@code startForeground()}。
+     * 调用方 {@link HeartbeatService} 是由 {@code startForegroundService()} 拉起的
+     * （系统欠着一条「5 秒内必须 startForeground」的账），一旦这里没真正执行
+     * {@code startForeground()}，系统就会对主线程抛
+     * {@code ForegroundServiceDidNotStartInTimeException} —— 用户看到的就是「无响应」。
+     * <p>
+     * 现在：返回是否真的成功调用了 startForeground；即使通知构建失败，也会用一条
+     * 最简空通知补一次 startForeground —— 宁可通知栏难看，也绝不能让系统欠账杀进程。
+     * 异常不再被吞掉，改为记日志。
      */
-    public static void promoteToForeground(Context context, int notificationId) {
+    public static boolean promoteToForeground(Context context, int notificationId) {
+        if (context == null) return false;
         try {
-            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                NotificationChannel channel = new NotificationChannel(
-                        NOTIFICATION_CHANNEL_ID, "V免签监控端_Pro 核心服务", NotificationManager.IMPORTANCE_LOW);
-                channel.setDescription("用于显示核心服务运行状态");
-                nm.createNotificationChannel(channel);
+            if (!(context instanceof Service)) {
+                Log.w(TAG, "promoteToForeground: context 不是 Service，无法 startForeground");
+                return false;
             }
-            Notification.Builder builder;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                builder = new Notification.Builder(context, NOTIFICATION_CHANNEL_ID);
-            } else {
-                builder = new Notification.Builder(context);
-            }
-            builder.setContentTitle("V免签监控端_Pro")
-                    .setContentText("收款监听与心跳服务运行中")
-                    .setSmallIcon(R.drawable.ic_notification)
-                    .setOngoing(true);
-            Notification notification = builder.build();
-            if (context instanceof Service) {
-                Service svc = (Service) context;
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    // Android 14+：specialUse 更宽松，不会被 dataSync 的 6 小时限制打断
-                    svc.startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    svc.startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            Service svc = (Service) context;
+            try {
+                NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        NotificationChannel channel = new NotificationChannel(
+                                NOTIFICATION_CHANNEL_ID, "V免签监控端_Pro 核心服务", NotificationManager.IMPORTANCE_LOW);
+                        channel.setDescription("用于显示核心服务运行状态");
+                        nm.createNotificationChannel(channel);
+                    }
                 } else {
-                    svc.startForeground(notificationId, notification);
+                    Log.e(TAG, "promoteToForeground: 通知管理器不可用（降级为空通知）");
+                }
+                Notification.Builder builder;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    builder = new Notification.Builder(context, NOTIFICATION_CHANNEL_ID);
+                } else {
+                    builder = new Notification.Builder(context);
+                }
+                builder.setContentTitle("V免签监控端_Pro")
+                        .setContentText("收款监听与心跳服务运行中")
+                        .setSmallIcon(R.drawable.ic_notification)
+                        .setOngoing(true);
+                Notification notification = builder.build();
+                startForegroundFor(svc, notificationId, notification);
+                Log.d(TAG, "promoteToForeground 成功 id=" + notificationId);
+                return true;
+            } catch (Throwable t) {
+                Log.e(TAG, "promoteToForeground 构建通知失败，改用空通知兜底：" + t, t);
+                try {
+                    startForegroundFor(svc, notificationId, new Notification());
+                    Log.w(TAG, "promoteToForeground 空通知兜底成功 id=" + notificationId);
+                    return true;
+                } catch (Throwable t2) {
+                    Log.e(TAG, "promoteToForeground 空通知兜底也失败：" + t2, t2);
+                    return false;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Log.e(TAG, "promoteToForeground 失败：" + t, t);
+            return false;
+        }
+    }
+
+    /** 按 SDK 版本选对应的 startForeground 重载（Android 14+ 需要 foregroundServiceType）。 */
+    private static void startForegroundFor(Service svc, int notificationId, Notification notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // Android 14+：specialUse 更宽松，不会被 dataSync 的 6 小时限制打断
+            svc.startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            svc.startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+        } else {
+            svc.startForeground(notificationId, notification);
         }
     }
 }

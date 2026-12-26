@@ -771,16 +771,11 @@ public class PayNotificationListenerService extends NotificationListenerService 
         // 初始化心跳线程
         initAppHeart();
         // 兜底：启动独立心跳服务（进程被杀后仍能自愈）
-        try {
-            Intent hb = new Intent(this, HeartbeatService.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(hb);
-            } else {
-                startService(hb);
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "启动心跳守护服务失败：" + t.getMessage());
-        }
+        // v3.11：改走 HeartbeatService.start()，不再直接用 startForegroundService ——
+        // 旧版从这里 startForegroundService 后，HeartbeatService 没在 5 秒内
+        // startForeground()（promoteToForeground 把异常吞了），系统对主线程抛
+        // ForegroundServiceDidNotStartInTimeException，进程直接被杀 = 用户看到的「无响应」。
+        HeartbeatService.start(this);
         //延迟发送监听日志
         mainHandler.postDelayed(new Runnable() {
             @Override
