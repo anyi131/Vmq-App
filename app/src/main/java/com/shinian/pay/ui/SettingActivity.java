@@ -469,6 +469,55 @@ public class SettingActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * v3.10：诊断日志（卡顿 / 无响应排查用）。
+     * 把应用自己写的诊断日志（崩溃堆栈、看门狗抓的主线程栈、Activity 生命周期事件）
+     * 显示出来，并支持一键复制/分享，用户直接发给作者即可定位。
+     */
+    public void diag_log(View v) {
+        try {
+            String txt = com.shinian.pay.util.Diag.readAll();
+            if (txt == null) txt = "";
+            txt = txt.trim();
+            if (txt.isEmpty()) {
+                Toast.makeText(this, "暂无诊断日志（说明没抓到卡顿或崩溃）", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            final String finalTxt = txt;
+            AlertDialog.Builder b = new AlertDialog.Builder(this);
+            b.setTitle("诊断日志（" + txt.length() + " 字）");
+            TextView tv = new TextView(this);
+            tv.setText(txt);
+            tv.setTextSize(10);
+            tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+            int pad = (int) (getResources().getDisplayMetrics().density * 14);
+            tv.setPadding(pad, pad, pad, pad);
+            android.widget.ScrollView sv = new android.widget.ScrollView(this);
+            sv.addView(tv);
+            b.setView(sv);
+            b.setPositiveButton("复制", (d, w) -> {
+                try {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                            getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText("vmq_diag", finalTxt));
+                        Toast.makeText(this, "诊断日志已复制，直接粘贴发给我即可", Toast.LENGTH_LONG).show();
+                    }
+                } catch (Throwable ignored) {
+                    Toast.makeText(this, "复制失败", Toast.LENGTH_SHORT).show();
+                }
+            });
+            b.setNeutralButton("清空", (d, w) -> {
+                com.shinian.pay.util.Diag.clear();
+                Toast.makeText(this, "诊断日志已清空", Toast.LENGTH_SHORT).show();
+            });
+            b.setNegativeButton("关闭", null);
+            b.show();
+        } catch (Throwable t) {
+            Toast.makeText(this, "读取诊断日志失败：" + t.getClass().getSimpleName(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
     // Docs
     public void help_api(View v) {
         Intent help = new Intent(this, HelpActivity.class);

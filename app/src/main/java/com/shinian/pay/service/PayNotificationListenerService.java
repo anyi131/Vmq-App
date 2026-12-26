@@ -95,51 +95,76 @@ public class PayNotificationListenerService extends NotificationListenerService 
         newThread = new Thread(() -> {
             Log.d(TAG, "心跳线程启动！");
             while (true) {
-                SharedPreferences read = getSharedPreferences("shinian", MODE_PRIVATE);
-                host = ConfigSanitizer.host(read.getString("host", ""));
-                key = ConfigSanitizer.key(read.getString("key", ""));
-
-                String t = String.valueOf(new Date().getTime());
-                String sign = md5(t + key);
-                Request request = new Request.Builder()
-                        .url("http://" + host + "/appHeart?t=" + t + "&sign=" + sign)
-                        .method("GET", null)
-                        .build();
-
-                Call call = okHttpClient.newCall(request);
-                call.enqueue(new Callback() {
-                    @Override
-                    public void onFailure(Call call, IOException e) {
-                        final String error = e.getMessage();
-                        mainHandler.post(new Runnable() {
-                            @Override
-                            public void run() {
-
-                                if (MainActivity.LogsTextView != null && !MainActivity.LogsTextView.getText().toString().contains("心跳状态错误")) {
-                                    //发送监听日志
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                                        sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())
-                                                + "\n" + "心跳状态错误，请重新配置或切换网络环境!\n错误详情：" + error);
-                                    }
-                                    Toast.makeText(getApplicationContext(), "心跳状态错误，请重新配置或切换网络!", Toast.LENGTH_SHORT).show();
-                                }
-                            }
-                        });
-                    }
-
-                    @Override
-                    public void onResponse(Call call, Response response) throws IOException {
-                        Log.d(TAG, "onResponse heard: " + response.body().string());
-                    }
-                });
-
                 try {
+                    SharedPreferences read = getSharedPreferences("shinian", MODE_PRIVATE);
+                    host = ConfigSanitizer.host(read.getString("host", ""));
+                    key = ConfigSanitizer.key(read.getString("key", ""));
+
+                    // v3.10：没配置 host/key 时不要发请求（旧版会请求 "http:///appHeart"）
+                    if (TextUtils.isEmpty(host) || TextUtils.isEmpty(key)) {
+                        Thread.sleep(50 * 1000);
+                        continue;
+                    }
+
+                    String t = String.valueOf(new Date().getTime());
+                    String sign = md5(t + key);
+                    Request request = new Request.Builder()
+                            .url("http://" + host + "/appHeart?t=" + t + "&sign=" + sign)
+                            .method("GET", null)
+                            .build();
+
+                    Call call = okHttpClient.newCall(request);
+                    call.enqueue(new Callback() {
+                        @Override
+                        public void onFailure(Call call, IOException e) {
+                            final String error = e.getMessage();
+                            // v3.10：mainHandler 可能在 onListenerConnected 之前为空（旧版直接 NPE 崩线程）
+                            if (mainHandler == null) {
+                                mainHandler = new Handler(Looper.getMainLooper());
+                            }
+                            mainHandler.post(new Runnable() {
+                                @Override
+                                public void run() {
+
+                                    if (MainActivity.LogsTextView != null && !MainActivity.LogsTextView.getText().toString().contains("心跳状态错误")) {
+                                        //发送监听日志
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                                            sendMonitorLogs(new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date())
+                                                    + "\n" + "心跳状态错误，请重新配置或切换网络环境!\n错误详情：" + error);
+                                        }
+                                        Toast.makeText(getApplicationContext(), "心跳状态错误，请重新配置或切换网络!", Toast.LENGTH_SHORT).show();
+                                    }
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onResponse(Call call, Response response) throws IOException {
+                            try {
+                                Log.d(TAG, "onResponse heard: " + response.body().string());
+                            } catch (Throwable t1) {
+                                Log.w(TAG, "心跳响应读取失败：" + t1.getMessage());
+                            }
+                        }
+                    });
+
                     Thread.sleep(50 * 1000);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                } catch (Throwable t2) {
+                    // v3.10：旧版一旦某次循环抛异常，整个心跳线程就静默死掉
+                    Log.e(TAG, "心跳循环异常（已忽略，继续）", t2);
+                    try {
+                        Thread.sleep(10 * 1000);
+                    } catch (InterruptedException ie2) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
                 }
             }
-        });
+            Log.w(TAG, "心跳线程结束");
+        }, "vmq-listener-heartbeat");
         newThread.start();
     }
 
@@ -769,6 +794,8 @@ public class PayNotificationListenerService extends NotificationListenerService 
     }
 
     // 监听日志
+    // v3.10：所有 SharedPreferences 读写改 apply()（异步）。旧版每条日志一次 commit()，
+    // 心跳/回调一多就在主线程做同步 fsync，日志越多越慢 —— 这是「放着不动就无响应」的来源之一。
     private void sendMonitorLogs(String msgStr) {
         SharedPreferences read = getSharedPreferences("items", MODE_PRIVATE);
         String logsStr = read.getString("logsStr", "");
@@ -796,7 +823,8 @@ public class PayNotificationListenerService extends NotificationListenerService 
             
         SharedPreferences.Editor editor = getSharedPreferences("items", MODE_PRIVATE).edit();
         editor.putString("logsStr", logsStr);
-        editor.commit();
+        // v3.10：改 apply()。commit() 是同步 fsync，旧版每记一条日志就阻塞一次调用线程
+        editor.apply();
     
         //创建消息对象并发送
         Message msg = new Message();
@@ -804,6 +832,9 @@ public class PayNotificationListenerService extends NotificationListenerService 
         Bundle bundle = new Bundle();
         bundle.putString("logsStr", logsStr);
         msg.setData(bundle);
+        // v3.10：用 removeMessages(0) 去重 —— 旧版每次 sendMessage 会堆一条，
+        // 主线程要重复 setText 整个日志块多次，日志越堆越卡。
+        MainActivity.monitorLogHandler.removeMessages(0);
         MainActivity.monitorLogHandler.sendMessage(msg);
     }
 

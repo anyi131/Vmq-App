@@ -258,6 +258,50 @@
                                 android:textColor="@color/md_on_surface_variant"
                                 android:textSize="20sp"/>
                     </LinearLayout>
+
+                    <!-- v3.10：诊断日志入口（卡顿/无响应时导出给作者看） -->
+                    <LinearLayout
+                            style="@style/VmqSettingRow"
+                            android:orientation="horizontal"
+                            android:id="@+id/diag_log"
+                            android:onClick="diag_log">
+
+                        <ImageView
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:src="@drawable/ic_set_help"
+                                android:background="@drawable/bg_icon_tile"
+                                android:padding="8dp"
+                                android:layout_marginEnd="@dimen/space_m"/>
+
+                        <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                            <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/setting_diag"
+                                    style="@style/VmqTextBody"
+                                    android:textStyle="bold"/>
+
+                            <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/setting_diag_desc"
+                                    style="@style/VmqTextCaption"
+                                    android:layout_marginTop="2dp"/>
+                        </LinearLayout>
+
+                        <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="›"
+                                android:textColor="@color/md_on_surface_variant"
+                                android:textSize="20sp"/>
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

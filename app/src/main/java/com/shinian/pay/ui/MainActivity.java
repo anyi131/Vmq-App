@@ -392,23 +392,40 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         @Override
         public void handleMessage(Message msg) {
             if (LogsTextView != null) {
-                LogsTextView.setText(prettyLogs(msg.getData().getString("logsStr")));
+                // v3.10：日志刷新放到主线程是必要的，但要能看出它慢不慢。
+                // 超过 300ms 就记进诊断日志（含日志长度），下次卡顿时有据可查。
+                long t0 = SystemClock.uptimeMillis();
+                String raw = msg.getData().getString("logsStr");
+                LogsTextView.setText(prettyLogs(raw));
                 scrollLogsToBottom();
+                long cost = SystemClock.uptimeMillis() - t0;
+                if (cost > 300) {
+                    com.shinian.pay.util.Diag.log("日志刷新耗时 " + cost + "ms，文本长度 "
+                            + (raw == null ? 0 : raw.length()));
+                }
             }
         }
     };
 
     /** v3.5：新日志到达时自动滚到底部，避免用户看到的永远是旧内容。 */
     public static void scrollLogsToBottom() {
+        // v3.10：改用「按内容高度设 scrollY」，不再 fullScroll(FOCUS_DOWN)。
+        // fullScroll 会临时走 requestLayout，配合日志面板 0dp+weight 的自适应高度，
+        // 每次日志刷新都可能触发一次全树重新测量 —— 日志越多越容易「无响应」。
         try {
-            if (logs_scroll != null) {
-                logs_scroll.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        logs_scroll.fullScroll(View.FOCUS_DOWN);
+            if (logs_scroll == null) return;
+            final View child = logs_scroll.getChildAt(0);
+            if (child == null) return;
+            logs_scroll.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        int max = child.getHeight() - logs_scroll.getHeight();
+                        logs_scroll.scrollTo(0, Math.max(0, max));
+                    } catch (Throwable ignored) {
                     }
-                });
-            }
+                }
+            });
         } catch (Throwable ignored) {
         }
     }
@@ -448,22 +465,34 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
     // 电池电量线程
     public void initAppHeart() {
 
+        // v3.10：这条线程原来没有任何退出条件（while(true) + 每秒 new 一个 Handler）。
+        // 每次进入前台都会新开一条，退出应用也停不掉，长期后台跑会变成线程泄漏。
+        if (dlThread != null && dlThread.isAlive()) {
+            return;
+        }
         dlThread = new Thread(new Runnable() {
             @Override
             public void run() {
-                while (true) {
-                    new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                final Handler h = new Handler(Looper.getMainLooper());
+                while (!Thread.currentThread().isInterrupted()) {
+                    h.postDelayed(new Runnable() {
 
                         @Override
                         public void run() {
-                            sj_dl.setText("当前电量：" + getBatteryCurrent(MainActivity.this) + "%");
+                            try {
+                                if (sj_dl != null) {
+                                    sj_dl.setText("当前电量：" + getBatteryCurrent(MainActivity.this) + "%");
+                                }
+                            } catch (Throwable ignored) {
+                            }
                         }
                     }, 1000);
 
                     try {
                         Thread.sleep(60 * 1000);//一分钟休眠
                     } catch (InterruptedException e) {
-                        e.printStackTrace();
+                        Thread.currentThread().interrupt();
+                        break;
                     }
                 }
 
@@ -1449,6 +1478,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
     //扫码配置
     public void startQrCode(View v) {
+        com.shinian.pay.util.Diag.log("点击 扫码");
         // v3.6 修复闪退：相册权限绝不能再挡住扫码流程。
         // 旧版在这里先要求 READ_MEDIA_IMAGES，且 onRequestPermissionsResult 没有对应 case，
         // 用户拒绝后既进不了扫码页也收不到回调，表现就是「点了没反应 / 闪退」。
@@ -1535,6 +1565,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
     //手动配置
     public void doInput(View v) {
+        com.shinian.pay.util.Diag.log("点击 手动配置");
         final EditText inputServer = new EditText(this);
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("请输入配置数据").setView(inputServer);
@@ -1613,6 +1644,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
     // 检测心跳
     public void doStart(View view) {
+        com.shinian.pay.util.Diag.log("点击 检测心跳");
         if (!isOk) {
             Toast.makeText(MainActivity.this, "请您先配置!", Toast.LENGTH_SHORT).show();
             return;
@@ -1709,6 +1741,7 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
      * @param v 触发视图
      */
     public void checkPush(View v) {
+        com.shinian.pay.util.Diag.log("点击 检测监听");
         NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
 
         if (notificationManager == null) {
@@ -1804,7 +1837,8 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
 
                 SharedPreferences.Editor editor = getSharedPreferences("items", MODE_PRIVATE).edit();
                 editor.putString("logsStr", "");
-                editor.commit();
+                // v3.10：commit() 同步 fsync 在主线程上，改 apply()
+                editor.apply();
                 LogsTextView.setText("日志：null");
 
             }
@@ -1863,7 +1897,8 @@ public class MainActivity extends AppCompatActivity implements OnLongClickListen
         SharedPreferences.Editor editor = getSharedPreferences("items", MODE_PRIVATE).edit();
         logsStr = msgStr + "\n" + logsStr;
         editor.putString("logsStr", logsStr);
-        editor.commit();
+        // v3.10：改 apply()，避免主线程同步落盘
+        editor.apply();
 
         //创建消息对象
         Message msg = new Message();

@@ -59,7 +59,7 @@
     <string name="share_content">V免签监控端-个人免签收款方案项目下载：%1$s</string>
 
     <!-- ===== Material 3 UI 重构新增 ===== -->
-    <string name="header_subtitle">免 Root 收款监听助手 · v3.9</string>
+    <string name="header_subtitle">免 Root 收款监听助手 · v3.10</string>
     <string name="section_connection">连接配置</string>
     <string name="section_actions">快捷操作</string>
     <string name="log_clear">清空</string>
@@ -78,6 +78,8 @@
     <string name="setting_feedback_desc">意见反馈或 Bug 提交</string>
     <string name="setting_doc">配置文档</string>
     <string name="setting_doc_desc">软件基本使用教程</string>
+    <string name="setting_diag">诊断日志</string>
+    <string name="setting_diag_desc">卡顿 / 无响应时把这份日志发给我</string>
     <string name="setting_battery_whitelist">开启电池白名单</string>
     <string name="setting_battery_whitelist_desc">检测应用是否加入白名单优化</string>
     <string name="setting_keepalive">后台 / 息屏保活</string>

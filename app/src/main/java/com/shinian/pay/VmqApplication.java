@@ -34,15 +34,23 @@ public class VmqApplication extends Application {
 
         Log.d(TAG, "Application 初始化");
 
+        // v3.10：诊断日志 + 主线程看门狗（解决「放着不动就无响应」无法定位的问题）
+        com.shinian.pay.util.Diag.init(this);
+        com.shinian.pay.util.Diag.log("Application onCreate");
+
         // 设置全局异常捕获，防止启动崩溃
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override
             public void uncaughtException(Thread thread, Throwable ex) {
                 Log.e(TAG, "未捕获的异常：" + ex.getMessage(), ex);
+                // v3.10：把堆栈写进诊断日志，而不是只停在 logcat 里
+                com.shinian.pay.util.Diag.error("未捕获异常 thread=" + thread.getName(), ex);
                 // 记录异常但不退出应用（可选）
                 // android.os.Process.killProcess(android.os.Process.myPid());
             }
         });
+
+        com.shinian.pay.util.AnrWatchdog.install(this);
 
         // 创建通知渠道（Android 8.0+）
         createNotificationChannels();
