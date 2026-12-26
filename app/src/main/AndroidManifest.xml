@@ -151,10 +151,18 @@
         </service>
 
         <!-- 独立心跳守护服务：进程被杀后靠 START_STICKY + AlarmManager 自愈 -->
+        <!-- v3.12：必须声明 foregroundServiceType —— 旧版漏了这一行，导致
+             startForeground(id, n, SPECIAL_USE) 抛 InvalidForegroundServiceTypeException，
+             服务从未进入前台，5 秒后被 ForegroundServiceDidNotStartInTimeException 杀掉 -->
         <service
                 android:name=".service.HeartbeatService"
                 android:enabled="true"
-                android:exported="false"/>
+                android:exported="false"
+                android:foregroundServiceType="specialUse">
+            <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="heartbeat keepalive for real-time transaction verification"/>
+        </service>
 
         <service
                 android:name=".service.DaemonService"

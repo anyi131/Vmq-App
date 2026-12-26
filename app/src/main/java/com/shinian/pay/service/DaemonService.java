@@ -45,7 +45,14 @@ public class DaemonService extends Service {
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2){
             createNotificationChannel();
             Notification.Builder builder = createNotificationBuilder();
-            startForeground(NOTICE_ID, builder.build());
+            // v3.12：API 29+ 必须传 manifest 声明过的 foregroundServiceType（dataSync），
+            // 否则 Android 12+ 抛 MissingForegroundServiceTypeException
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTICE_ID, builder.build(),
+                        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                startForeground(NOTICE_ID, builder.build());
+            }
             // 如果觉得常驻通知栏体验不好
             // 可以通过启动 CancelNoticeService，将通知移除，oom_adj 值不变
             Intent intent = new Intent(this,CancelNoticeService.class);

@@ -12,6 +12,7 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import com.shinian.pay.R;
 import com.shinian.pay.ui.MainActivity;
+import com.shinian.pay.util.Diag;
 
 
 public class ForeService extends Service {
@@ -80,20 +81,11 @@ public class ForeService extends Service {
                 // 构建通知
                 Notification notification = buildNotification();
 
-                // 启动前台服务，指定前台服务类型
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    // Android 14+：specialUse，避免 dataSync 类服务被系统限制时长
-                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-                    Log.d(TAG, "使用 Android 14+ specialUse 方式启动前台服务");
-                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    // Android 12~13 需要指定前台服务类型
-                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-                    Log.d(TAG, "使用 Android 12+ 方式启动前台服务");
-                } else {
-                    // Android 8.0+ / 7.x 及以下
-                    startForeground(NOTIFICATION_ID, notification);
-                    Log.d(TAG, "使用旧版本方式启动前台服务");
-                }
+                // 启动前台服务 —— v3.12：不再按 SDK 版本写死类型，
+                // 而是按 manifest 里 ForeService 实际声明的 foregroundServiceType 来传。
+                // 旧版在 Android 12~13 写死 DATA_SYNC，而 manifest 声明的是 specialUse，
+                // 会直接抛 InvalidForegroundServiceTypeException。
+                startForegroundFor(this, NOTIFICATION_ID, notification);
                 started = true;
             }
         } catch (Exception e) {
@@ -101,7 +93,7 @@ public class ForeService extends Service {
             // 如果启动失败，尝试降级方案
             try {
                 Notification notification = buildNotification();
-                startForeground(NOTIFICATION_ID, notification);
+                startForegroundFor(this, NOTIFICATION_ID, notification);
                 Log.d(TAG, "使用降级方案启动前台服务成功");
                 started = true;
             } catch (Exception e2) {
@@ -112,15 +104,13 @@ public class ForeService extends Service {
             // 最后兜底：哪怕通知内容不好看，也必须把 startForeground 兑现掉，
             // 否则系统一定会在 5 秒后抛 ForegroundServiceDidNotStartInTimeException。
             try {
-                Notification fallback = new Notification();
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    startForeground(NOTIFICATION_ID, fallback, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-                } else {
-                    startForeground(NOTIFICATION_ID, fallback);
-                }
+                startForegroundFor(this, NOTIFICATION_ID, new Notification());
                 Log.w(TAG, "使用兜底空通知完成 startForeground");
             } catch (Throwable t3) {
-                Log.e(TAG, "兜底 startForeground 仍失败：" + t3.getMessage(), t3);
+                String why = "兜底 startForeground 仍失败：" + t3.getClass().getName() + " " + t3.getMessage()
+                        + " manifestFgsType=" + manifestFgsType(this);
+                Log.e(TAG, why, t3);
+                Diag.log("ForeService " + why);
             }
         }
     }
@@ -211,70 +201,125 @@ public class ForeService extends Service {
      * {@code startForeground()}，系统就会对主线程抛
      * {@code ForegroundServiceDidNotStartInTimeException} —— 用户看到的就是「无响应」。
      * <p>
-     * 现在：返回是否真的成功调用了 startForeground；即使通知构建失败，也会用一条
-     * 最简空通知补一次 startForeground —— 宁可通知栏难看，也绝不能让系统欠账杀进程。
-     * 异常不再被吞掉，改为记日志。
+     * ⚠️ v3.12 修复（v3.11 修了一半）：旧版在 Android 12+ 无条件传入
+     * {@code FOREGROUND_SERVICE_TYPE_SPECIAL_USE} / {@code DATA_SYNC}，但
+     * {@code HeartbeatService} 在 AndroidManifest 里根本没有声明
+     * {@code android:foregroundServiceType}，于是系统抛
+     * {@code InvalidForegroundServiceTypeException}（被本方法的 catch 吞掉、返回 false）
+     * → 服务**从未**真正进入前台 → 5 秒后照样被
+     * {@code ForegroundServiceDidNotStartInTimeException} 杀掉。
+     * 现在改为：① manifest 给 HeartbeatService 补上 foregroundServiceType；
+     * ② 本方法不再写死类型，而是读 {@code ServiceInfo.foregroundServiceType} 按 manifest
+     * 实际情况传；③ 所有失败都把原因写进诊断日志，不再静默返回 false。
      */
     public static boolean promoteToForeground(Context context, int notificationId) {
-        if (context == null) return false;
+        if (context == null) {
+            Diag.log("promoteToForeground: context 为 null");
+            return false;
+        }
+        if (!(context instanceof Service)) {
+            Log.w(TAG, "promoteToForeground: context 不是 Service，无法 startForeground");
+            Diag.log("promoteToForeground: context 不是 Service（" + context.getClass().getName() + "）");
+            return false;
+        }
+        Service svc = (Service) context;
+        // 第一轮：正规通知 + manifest 声明的 type；失败记下原因进入兜底
         try {
-            if (!(context instanceof Service)) {
-                Log.w(TAG, "promoteToForeground: context 不是 Service，无法 startForeground");
-                return false;
-            }
-            Service svc = (Service) context;
-            try {
-                NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        NotificationChannel channel = new NotificationChannel(
-                                NOTIFICATION_CHANNEL_ID, "V免签监控端_Pro 核心服务", NotificationManager.IMPORTANCE_LOW);
-                        channel.setDescription("用于显示核心服务运行状态");
-                        nm.createNotificationChannel(channel);
-                    }
-                } else {
-                    Log.e(TAG, "promoteToForeground: 通知管理器不可用（降级为空通知）");
-                }
-                Notification.Builder builder;
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    builder = new Notification.Builder(context, NOTIFICATION_CHANNEL_ID);
-                } else {
-                    builder = new Notification.Builder(context);
+                    NotificationChannel channel = new NotificationChannel(
+                            NOTIFICATION_CHANNEL_ID, "V免签监控端_Pro 核心服务", NotificationManager.IMPORTANCE_LOW);
+                    channel.setDescription("用于显示核心服务运行状态");
+                    nm.createNotificationChannel(channel);
                 }
-                builder.setContentTitle("V免签监控端_Pro")
-                        .setContentText("收款监听与心跳服务运行中")
-                        .setSmallIcon(R.drawable.ic_notification)
-                        .setOngoing(true);
-                Notification notification = builder.build();
-                startForegroundFor(svc, notificationId, notification);
-                Log.d(TAG, "promoteToForeground 成功 id=" + notificationId);
-                return true;
-            } catch (Throwable t) {
-                Log.e(TAG, "promoteToForeground 构建通知失败，改用空通知兜底：" + t, t);
-                try {
-                    startForegroundFor(svc, notificationId, new Notification());
-                    Log.w(TAG, "promoteToForeground 空通知兜底成功 id=" + notificationId);
-                    return true;
-                } catch (Throwable t2) {
-                    Log.e(TAG, "promoteToForeground 空通知兜底也失败：" + t2, t2);
-                    return false;
-                }
+            } else {
+                Log.e(TAG, "promoteToForeground: 通知管理器不可用（降级为空通知）");
             }
+            Notification.Builder builder;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                builder = new Notification.Builder(context, NOTIFICATION_CHANNEL_ID);
+            } else {
+                builder = new Notification.Builder(context);
+            }
+            builder.setContentTitle("V免签监控端_Pro")
+                    .setContentText("收款监听与心跳服务运行中")
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setOngoing(true);
+            Notification notification = builder.build();
+            startForegroundFor(svc, notificationId, notification);
+            Log.d(TAG, "promoteToForeground 成功 id=" + notificationId);
+            return true;
         } catch (Throwable t) {
-            Log.e(TAG, "promoteToForeground 失败：" + t, t);
+            String why = "promoteToForeground 正规通知失败：" + t.getClass().getName() + " " + t.getMessage();
+            Log.e(TAG, why, t);
+            Diag.log(why);
+        }
+        // 第二轮：空通知兜底（contentType 同样按 manifest 实际情况）
+        try {
+            startForegroundFor(svc, notificationId, new Notification());
+            Log.w(TAG, "promoteToForeground 空通知兜底成功 id=" + notificationId);
+            return true;
+        } catch (Throwable t2) {
+            String why2 = "promoteToForeground 空通知兜底也失败：" + t2.getClass().getName() + " " + t2.getMessage();
+            Log.e(TAG, why2, t2);
+            Diag.log(why2);
+        }
+        // 第三轮：最保守 —— 不传 type 的 startForeground（API 32+ 若 manifest 无 type，
+        // 不传 type 会抛 MissingForegroundServiceTypeException；但若前两轮已经因 type
+        // 不合法失败过，这轮至少把「调过 startForeground」这件事做掉，类型问题交给系统）。
+        try {
+            svc.startForeground(notificationId, new Notification());
+            Log.w(TAG, "promoteToForeground 第三轮无 type 调用成功 id=" + notificationId);
+            return true;
+        } catch (Throwable t3) {
+            String why3 = "promoteToForeground 最终失败：" + t3.getClass().getName() + " " + t3.getMessage()
+                    + " manifestFgsType=" + manifestFgsType(svc);
+            Log.e(TAG, why3, t3);
+            Diag.log(why3);
             return false;
         }
     }
 
-    /** 按 SDK 版本选对应的 startForeground 重载（Android 14+ 需要 foregroundServiceType）。 */
+    /**
+     * 按 manifest 里实际声明的 {@code android:foregroundServiceType} 调对应的 startForeground。
+     * <p>
+     * v3.12：旧版写死 type 是「类型不匹配」崩溃的根源。这里读 ServiceInfo 的
+     * {@code foregroundServiceType} 位掩码，取一个能用（在 manifest 里声明过）的类型。
+     * 读不到（例如低版本系统或反射失败）就退回不带 type 的老重载。
+     */
     private static void startForegroundFor(Service svc, int notificationId, Notification notification) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // Android 14+：specialUse 更宽松，不会被 dataSync 的 6 小时限制打断
-            svc.startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            svc.startForeground(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-        } else {
-            svc.startForeground(notificationId, notification);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            int declared = manifestFgsType(svc);
+            if (declared != 0) {
+                // 优先 specialUse（不会被 dataSync 的 6 小时限制打断），否则用声明的第一个
+                int type = (declared & ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) != 0
+                        ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : declared;
+                svc.startForeground(notificationId, notification, type);
+                return;
+            }
+        }
+        svc.startForeground(notificationId, notification);
+    }
+
+    /**
+     * 读服务在 manifest 中声明的 foregroundServiceType 位掩码；读不到返回 0。
+     * <p>
+     * 注意：Android 12+ 若 manifest 未声明任何类型，{@code startForeground(id, n, type)}
+     * 会抛 {@code InvalidForegroundServiceTypeException}，而
+     * {@code startForeground(id, n)} 会抛 {@code MissingForegroundServiceTypeException} ——
+     * 所以这个值一定要在 manifest 里写对，代码只能跟着 manifest 走。
+     */
+    private static int manifestFgsType(Service svc) {
+        try {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0;
+            android.content.pm.ServiceInfo si = svc.getPackageManager().getServiceInfo(
+                    new android.content.ComponentName(svc, svc.getClass()), 0);
+            // getForegroundServiceType() 是 API 29 引入的，Q 已满足
+            return si.getForegroundServiceType();
+        } catch (Throwable t) {
+            Log.w(TAG, "读 manifest foregroundServiceType 失败：" + t.getMessage());
+            return 0;
         }
     }
 }

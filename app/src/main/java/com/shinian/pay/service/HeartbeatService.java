@@ -102,7 +102,17 @@ public class HeartbeatService extends Service {
         if (foreground) {
             Diag.log("HeartbeatService startForeground 成功");
         } else {
-            Diag.log("HeartbeatService startForeground 失败");
+            // v3.12：promoteToForeground 已把三轮兜底都试过了（正规通知 → 空通知 → 无 type），
+            // 还失败说明这套设备/ROM 上确实进不了前台 —— 系统仍欠着一条
+            // 「5 秒内 startForeground」的账，再 return START_STICKY 会被
+            // ForegroundServiceDidNotStartInTimeException 杀掉整个进程。
+            // 处理：立刻 stopSelf() 让欠账随服务停止作废（进程保住），但心跳线程照常跑，
+            // 闹钟照常排 —— 心跳不断，只少了「前台常驻」这一层。下次闹钟醒来再试一次。
+            Diag.log("HeartbeatService 进不了前台，stopSelf 取消欠账，改由闹钟 + 心跳线程继续");
+            stopSelf();
+            startLoop();
+            scheduleWakeup();
+            return START_NOT_STICKY;
         }
         startLoop();
         scheduleWakeup();

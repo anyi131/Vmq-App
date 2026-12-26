@@ -43,7 +43,13 @@ public class CancelNoticeService extends Service {
         if(Build.VERSION.SDK_INT > Build.VERSION_CODES.JELLY_BEAN_MR2){
             createNotificationChannel();
             Notification.Builder builder = createNotificationBuilder();
-            startForeground(DaemonService.NOTICE_ID, builder.build());
+            // v3.12：同 DaemonService，API 29+ 必须带 manifest 声明过的 type
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(DaemonService.NOTICE_ID, builder.build(),
+                        android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                startForeground(DaemonService.NOTICE_ID, builder.build());
+            }
             // 开启一条线程，去移除 DaemonService 弹出的通知
             new Thread(new Runnable() {
                 @Override
